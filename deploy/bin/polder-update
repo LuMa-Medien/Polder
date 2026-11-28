@@ -1,0 +1,136 @@
+#!/usr/bin/env bash
+# Polder – Update auf den neuesten Stand des Git-Checkouts
+# Ablauf: Worker und Scheduler anhalten → git pull → composer install --no-dev → db:migrate → php-fpm reload
+#         → Worker und Scheduler wieder starten → Agent und Apps bauen (polder-build-clients)
+# Die Worker werden VOR dem git pull angehalten: Ein laufender Worker lädt Klassen erst bei Bedarf und würde
+# sonst alten und neuen Code mischen bzw. mit altem Code auf das neue Schema schreiben.
+# Die Web-Oberfläche (web/) liefert nginx direkt aus dem Checkout aus – git pull genügt.
+# Aufruf als root:  polder-update            (mit --no-restart: Worker weder anhalten noch neu starten; --lang=de|en)
+set -euo pipefail
+
+APP_DIR=/opt/polder
+SERVER_DIR=$APP_DIR/server
+WORKERS=(storage media packs maintenance import backup)
+RESTART=1
+# Ausgabesprache: --lang=de|en, POLDER_LANG oder LANG (de* → de), sonst en
+# shellcheck source=../lib/polder-i18n.sh
+. "$APP_DIR/deploy/lib/polder-i18n.sh"
+polder_lang_from_args "$@"
+for arg in "$@"; do
+    [[ $arg == "--no-restart" ]] && RESTART=0
+done
+
+die() { printf '%s: %s\n' "$(msg err_label)" "$*" >&2; exit 1; }
+step() { printf '\n==> %s\n' "$*"; }
+
+[[ $EUID -eq 0 ]] || die "$(msg must_be_root)"
+
+# Nur ein Update gleichzeitig
+exec 9>/run/polder-update.lock
+flock -n 9 || die "$(msg upd_running)"
+
+[[ -d $APP_DIR/.git ]] || die "$(msg upd_not_git "$APP_DIR")"
+
+old=$(git -C "$APP_DIR" rev-parse --short HEAD)
+if ! git -C "$APP_DIR" diff --quiet || ! git -C "$APP_DIR" diff --cached --quiet; then
+    die "$(msg upd_local_changes "$APP_DIR")"
+fi
+
+# Angehaltene Dienste; bei einem Abbruch bleiben sie aus (nicht mit halb aktualisiertem Stand starten)
+stopped=()
+timer_stopped=0
+on_exit() {
+    local rc=$?
+    if ((rc != 0 && (${#stopped[@]} > 0 || timer_stopped))); then
+        printf '\n%s: %s\n' "$(msg err_label)" "$(msg upd_aborted "${stopped[*]}" "$( ((timer_stopped)) && printf ' polder-scheduler.timer')")" >&2
+        printf '%s\n' "$(msg upd_aborted_hint)" >&2
+        printf '  systemctl start %s%s\n' "${stopped[*]}" "$( ((timer_stopped)) && printf ' polder-scheduler.timer')" >&2
+    fi
+}
+trap on_exit EXIT
+
+if ((RESTART)); then
+    step "$(msg upd_stop)"
+    if systemctl is-active --quiet polder-scheduler.timer; then
+        systemctl stop polder-scheduler.timer
+        timer_stopped=1
+    fi
+    # Läuft gerade ein Scheduler-Durchlauf, ihn zu Ende laufen lassen
+    systemctl stop polder-scheduler.service 2>/dev/null || true
+    for w in "${WORKERS[@]}"; do
+        if systemctl is-active --quiet "polder-worker@$w.service"; then
+            stopped+=("polder-worker@$w.service")
+        fi
+    done
+    if ((${#stopped[@]} > 0)); then
+        systemctl stop "${stopped[@]}"
+    fi
+fi
+
+step "$(msg upd_pull)"
+git -C "$APP_DIR" pull --ff-only
+new=$(git -C "$APP_DIR" rev-parse --short HEAD)
+
+step "$(msg upd_composer)"
+(cd "$SERVER_DIR" && COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --optimize-autoloader --no-interaction)
+chmod 0755 "$SERVER_DIR/bin/polder"
+
+step "$(msg upd_migrate)"
+(cd "$SERVER_DIR" && runuser -u polder -- "$SERVER_DIR/bin/polder" db:migrate)
+
+step "$(msg upd_fpm)"
+# shellcheck source=../lib/polder-php.sh
+. "$APP_DIR/deploy/lib/polder-php.sh"
+PHP_VERSION=$(polder_php_version cli)
+"php-fpm$PHP_VERSION" -t
+systemctl reload "php$PHP_VERSION-fpm.service"
+
+if ((RESTART)); then
+    step "$(msg upd_start)"
+    # Alle aktivierten Worker (auch neue Queues), dazu alle, die vorher liefen
+    start=("${stopped[@]}")
+    for w in "${WORKERS[@]}"; do
+        if systemctl is-enabled --quiet "polder-worker@$w.service" 2>/dev/null && [[ " ${start[*]} " != *" polder-worker@$w.service "* ]]; then
+            start+=("polder-worker@$w.service")
+        fi
+    done
+    if ((${#start[@]} > 0)); then
+        systemctl start "${start[@]}"
+    fi
+    stopped=()
+    # Auch wenn ein vorheriges, abgebrochenes Update den Timer angehalten hat: aktiviert = starten
+    if ((timer_stopped)) || systemctl is-enabled --quiet polder-scheduler.timer 2>/dev/null; then
+        systemctl start polder-scheduler.timer
+        timer_stopped=0
+    fi
+    for w in "${WORKERS[@]}"; do
+        if ! systemctl is-enabled --quiet "polder-worker@$w.service" 2>/dev/null; then
+            printf '%s\n' "$(msg upd_worker_missing "$w" "$APP_DIR")"
+        fi
+    done
+else
+    step "$(msg upd_skip_restart)"
+fi
+
+step "$(msg upd_clients)"
+build_on_update=$( (cd "$APP_DIR/server" && runuser -u polder -- php bin/polder settings:get CLIENT_BUILD_ON_UPDATE 2>/dev/null) || printf '1')
+if [[ $build_on_update == 0 ]]; then
+    printf '%s\n' "$(msg upd_clients_off)"
+elif [[ -x $APP_DIR/deploy/bin/polder-build-clients ]] && command -v go >/dev/null; then
+    "$APP_DIR/deploy/bin/polder-build-clients" || printf '%s\n' "$(msg upd_clients_failed)" >&2
+else
+    printf '%s\n' "$(msg upd_clients_skipped "$APP_DIR")"
+fi
+
+if [[ $old != "$new" ]] && ! git -C "$APP_DIR" diff --quiet "$old" "$new" -- web; then
+    printf '\n%s\n' "$(msg upd_web_updated)"
+fi
+
+if [[ $old != "$new" ]] && ! git -C "$APP_DIR" diff --quiet "$old" "$new" -- deploy; then
+    printf '\n%s\n' "$(msg upd_deploy_changed)"
+    printf '%s\n' "$(msg upd_deploy_changed2 "$APP_DIR")"
+fi
+
+printf '\n%s\n' "$(msg upd_done "$old" "$new")"
+printf '%s\n' "$(msg upd_previous "$old")"
+printf '%s\n' "$(msg upd_check)"

@@ -1,0 +1,65 @@
+name: Server
+
+on:
+  push:
+    paths:
+      - "server/**"
+      - "deploy/**"
+      - "scripts/**"
+      - ".github/workflows/server.yml"
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: polder
+          POSTGRES_PASSWORD: polder
+          POSTGRES_DB: polder_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U polder" --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pdo_pgsql, sodium, zip, pcntl, intl, gd
+          tools: composer
+      - name: Medienwerkzeuge
+        run: sudo apt-get update -q && sudo apt-get install -y -q libimage-exiftool-perl libvips-tools ffmpeg libraw-bin
+      - name: restic 0.18.1 (offizielles Release, SHA-256 geprüft; RealRestic-Tests brauchen ≥ 0.17)
+        env:
+          RESTIC_VERSION: "0.18.1"
+        working-directory: ${{ runner.temp }}
+        run: |
+          asset="restic_${RESTIC_VERSION}_linux_amd64.bz2"
+          base="https://github.com/restic/restic/releases/download/v${RESTIC_VERSION}"
+          curl -fsSLO --retry 3 "$base/$asset"
+          curl -fsSLO --retry 3 "$base/SHA256SUMS"
+          grep -E "[[:space:]]\*?${asset}\$" SHA256SUMS | sha256sum -c -
+          bunzip2 -c "$asset" > restic
+          sudo install -m 0755 restic /usr/local/bin/restic
+          restic version
+      - run: composer install --no-interaction --prefer-dist
+      - name: Tests
+        env:
+          POLDER_TEST_DB_DSN: "pgsql:host=127.0.0.1;dbname=polder_test"
+        run: vendor/bin/phpunit
+
+  deploy-and-public:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy-Skripte prüfen
+        run: |
+          for f in deploy/install.sh deploy/lib/*.sh deploy/bin/* deploy/agent/install.sh scripts/check-public.sh; do bash -n "$f"; done
+          shellcheck -S warning -e SC1091,SC2034 deploy/install.sh deploy/lib/*.sh deploy/bin/* deploy/agent/install.sh scripts/check-public.sh
+      - name: Keine Geheimnisse oder Instanzangaben (scripts/check-public.sh)
+        run: scripts/check-public.sh

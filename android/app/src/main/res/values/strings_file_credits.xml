@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Marker "Credit required" in the file list, grid and single view -->
+<resources>
+    <string name="files_credit_filter">With credit only</string>
+    <string name="files_credit_filter_empty">No files requiring credit</string>
+    <string name="files_credit_filter_empty_hint">No file in this folder requires credit (subfolders are not searched).</string>
+    <string name="files_credit_filter_clear">Clear filter</string>
+    <string name="files_credit_required">Credit: %1$s</string>
+    <string name="files_credit_required_plain">Credit required</string>
+    <string name="files_credit_badge">Credit</string>
+    <string name="files_credit_from">by %1$s</string>
+    <string name="files_credit_label_required">Publication only with credit: %1$s</string>
+    <string name="files_credit_label_required_plain">Publication only with credit</string>
+    <string name="files_credit_label_from">By %1$s</string>
+    <string name="files_credit_uploaded_by">Uploaded by</string>
+    <string name="files_credit_copy">Copy credit</string>
+    <string name="files_credit_copied">Credit copied</string>
+    <string name="files_credit_open_profile">Open %1$s profile</string>
+</resources>

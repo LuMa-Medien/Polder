@@ -1,0 +1,56 @@
+# rest-server für die restic-Repositories der Geräte-Backups, eine Instanz je Storage Box (Instanz = Box-Nr.)
+#   systemctl enable --now polder-rest-server@1
+# Konfiguration: /etc/polder/rest-server-<Box>.env mit RESTIC_DIR (z. B. /mnt/storagebox/restic) und PORT (8100 + Box).
+# Erreichbar nur lokal; nginx prüft jede Anfrage per auth_request (/internal/restic-auth) und leitet erst
+# dann weiter. --append-only: Geräte können nur hinzufügen, nie löschen (außer Sperren); aufräumen (prune)
+# macht ausschließlich der Server über den lokalen Pfad. --no-auth: die Anmeldung übernimmt nginx/PHP.
+# Die Mount-Abhängigkeit steht je Box in einem Drop-in (polder-rest-server@<Box>.service.d/storagebox.conf).
+[Unit]
+Description=Polder rest-server für Geräte-Backups (Storage Box %i)
+Documentation=file:///opt/polder/docs/BETRIEB.md
+After=network.target
+OnFailure=polder-alert@%n.service
+StartLimitIntervalSec=600
+StartLimitBurst=20
+
+[Service]
+Type=simple
+User=polder
+Group=polder
+UMask=0007
+EnvironmentFile=/etc/polder/rest-server-%i.env
+# Upload-Prüfung des rest-servers (Hash jeder hochgeladenen Datei) bleibt eingeschaltet
+ExecStart=/usr/local/bin/rest-server --listen 127.0.0.1:${PORT} --path ${RESTIC_DIR} --append-only --no-auth
+Restart=always
+RestartSec=5
+
+# Härtung (wie die Worker; ohne Namespaces/Netlink, der rest-server braucht nur TCP)
+NoNewPrivileges=yes
+ProtectSystem=full
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+# Der rest-server ist (über nginx) für jedes gekoppelte Gerät erreichbar, läuft aber als polder (Gruppen polder,
+# polder-keys): ohne diese Sperren könnte ein Fehler darin Hauptschlüssel, polder.env, Spool (Klartext) und die
+# Datenbank (Peer-Anmeldung als polder über den Socket) erreichen. Er braucht nur RESTIC_DIR und 127.0.0.1.
+InaccessiblePaths=/etc/polder -/var/lib/polder -/var/cache/polder -/var/log/polder -/run/postgresql -/var/run/postgresql -/opt/polder
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

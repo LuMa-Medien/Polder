@@ -1,0 +1,24 @@
+# Hetzner Storage Box, Daten-Sub-Account (Basisverzeichnis polder) per SMB 3.1.1 mit Transportverschlüsselung.
+# Die Freigabe heißt wie der Sub-Account; ihre Wurzel IST das Datenverzeichnis (Besitzer polder). Die Backups
+# liegen im anderen Sub-Account und hängen am eigenen Mount /mnt/storagebox-backup.
+# install.sh ersetzt die Zeile What= durch die echten Werte (STORAGEBOX_HOST/USER; Host-Schema
+# uXXXXXX.your-storagebox.de, gleich für alle Sub-Accounts der Box).
+# Zugangsdaten: /etc/polder/storagebox.cred (0600 root). Gestartet wird über die
+# .automount-Unit und vom Watchdog (polder-storage-watchdog).
+[Unit]
+Description=Hetzner Storage Box (SMB 3.1.1, verschlüsselt)
+Documentation=file:///opt/polder/docs/BETRIEB.md
+After=network-online.target
+Wants=network-online.target
+# Keine Startlimit-Sperre: der Watchdog darf beliebig oft neu einbinden
+StartLimitIntervalSec=0
+
+[Mount]
+What=//u000000.your-storagebox.de/u000000-sub1
+Where=/mnt/storagebox
+Type=cifs
+# seal = SMB-Verschlüsselung; echo_interval=10 erkennt tote Verbindungen schnell;
+# nobrl = keine Byte-Range-Locks (die Box unterstützt sie nicht sinnvoll);
+# nosuid,nodev,noexec = von der Box wird nie etwas ausgeführt
+Options=vers=3.1.1,seal,uid=polder,gid=polder,file_mode=0660,dir_mode=0770,credentials=/etc/polder/storagebox.cred,iocharset=utf8,echo_interval=10,actimeo=1,nobrl,nosuid,nodev,noexec,_netdev
+TimeoutSec=30

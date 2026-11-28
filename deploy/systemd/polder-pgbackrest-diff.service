@@ -1,0 +1,19 @@
+# pgBackRest-Differenzsicherung der Datenbank (Stanza polder) auf den Backup-Mount der Storage Box.
+[Unit]
+Description=Polder pgBackRest Differenzsicherung
+After=postgresql.service mnt-storagebox\x2dbackup.automount polder-storagebox@backup.service
+Wants=mnt-storagebox\x2dbackup.automount polder-storagebox@backup.service
+Requires=postgresql.service
+OnFailure=polder-alert@%n.service
+
+[Service]
+Type=oneshot
+User=postgres
+Group=postgres
+ExecStart=/usr/bin/pgbackrest --stanza=polder --type=diff backup
+# Ein Lauf kann bei großer Datenbank lange dauern
+TimeoutStartSec=infinity
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=yes
+PrivateTmp=yes

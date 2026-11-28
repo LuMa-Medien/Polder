@@ -1,0 +1,4 @@
+# Vom Server erzeugt (polder-build-clients): Linux-Agent und install.sh unter /agent/
+/agent-dist/
+/agent-dist.new/
+/agent-dist.alt/

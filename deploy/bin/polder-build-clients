@@ -1,0 +1,274 @@
+#!/usr/bin/env bash
+# Polder – Agent und Apps auf dem eigenen Server bauen und für „Gerät hinzufügen“ bereitstellen
+#
+# Baut aus dem Checkout (/opt/polder), jeweils nur bei geändertem Quellstand bzw. geänderter Server-Adresse:
+#   agent    polder-agent für Linux (amd64, arm64; zusätzlich unter /agent/ mit install.sh), Windows (amd64) und
+#            macOS (amd64, arm64) – reines Go, CGO aus
+#   windows  Desktop-App für Windows: Wails-Cross-Build (WebView2, ohne CGO) + NSIS → Polder-Setup.exe (unsigniert)
+#   android  Android-App (APK, mit dem eigenen Signaturschlüssel dieser Installation) – nur, wenn eingeschaltet und
+#            JDK/Android-SDK eingerichtet sind (install.sh clients android)
+# macOS-Desktop-App: auf Linux nicht baubar. Dieses Skript stellt dafür den Quellstand bereit
+# (/var/lib/polder/clients/macos-src.tar.gz); gebaut und hochgeladen wird auf einem Mac mit einem Befehl aus
+# Verwaltung → Einstellungen → Apps und Agent (Polder\Clients\MacosBuild, server/resources/build-macos.sh).
+#
+# Ergebnis: /var/www/polder-clients/files/<datei> (+ .sha256) und manifest.json (GET /api/v1/clients, nginx /downloads/).
+# Hinweise zu Drittkomponenten: THIRD_PARTY_NOTICES.txt unter /downloads/ (verlinkt bei „Gerät hinzufügen“), je Paket
+# die passende Datei aus client/notices/ bzw. die Android-Assets (scripts/third-party-notices/generate.py).
+# Welche Teile gebaut werden, steht unter Verwaltung → Einstellungen (CLIENT_BUILD_*; Android zusätzlich
+# BUILD_ANDROID=1 in /etc/polder/install.conf). Builds laufen mit niedriger Priorität und Speichergrenze.
+#
+# Aufruf als root:  polder-build-clients [--only agent|windows|android|macos] [--force] [--url https://polder.example.org]
+set -euo pipefail
+
+# shellcheck source=../lib/polder-i18n.sh
+. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/polder-i18n.sh"
+
+APP_DIR=${APP_DIR:-/opt/polder}
+SRC=$APP_DIR/client
+OUT=/var/www/polder-clients
+FILES=$OUT/files
+STATE=/var/lib/polder-build
+BUILD_ROOT=${POLDER_BUILD_ROOT:-/opt/polder-build}
+CACHE=/var/cache/polder-client-build
+INSTALL_CONF=/etc/polder/install.conf
+RESTIC_VERSION=${RESTIC_VERSION:-0.18.1}
+WAILS_VERSION=${WAILS_VERSION:-v2.16.0}
+ONLY="" FORCE=0 URL=""
+
+die() { printf '%s: %s\n' "$(msg err_label)" "$*" >&2; exit 1; }
+say() { printf '%s\n' "$*"; }
+warn() { printf '%s: %s\n' "$(msg warn_label)" "$*" >&2; }
+
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --only) ONLY=${2:?--only braucht agent, windows, android oder macos}; shift 2 ;;
+        --force) FORCE=1; shift ;;
+        --url) URL=${2:?--url braucht einen Wert}; shift 2 ;;
+        -h | --help) sed -n '2,/^set -euo/p' "$0" | sed -e '/^set -euo/d' -e 's/^# \{0,1\}//'; exit 0 ;;
+        *) die "Unbekannte Option: $1" ;;
+    esac
+done
+[[ $EUID -eq 0 ]] || die "$(msg bcl_warn_1)"
+[[ -f $SRC/go.mod ]] || die "$(msg bcl_warn_2 "$SRC")"
+
+conf_get() { sed -nE "s/^$1='?([^']*)'?$/\\1/p" "$INSTALL_CONF" 2>/dev/null | tail -n 1; }
+# Wirksame Einstellung aus der Verwaltung (Datenbank vor polder.env vor Standard)
+setting() { (cd "$APP_DIR/server" && runuser -u polder -- php bin/polder settings:get "$1" 2>/dev/null) || printf '%s' "${2:-}"; }
+
+if [[ -z $URL ]]; then
+    d=$(conf_get DOMAIN)
+    [[ -n $d ]] && URL=https://$d
+fi
+[[ -n $URL ]] || die "Server-Adresse unbekannt – --url https://polder.example.org angeben"
+URL=${URL%/}
+
+exec 9>/run/polder-build-clients.lock
+flock -n 9 || die "$(msg bcl_setting_1)"
+
+mkdir -p "$FILES" "$STATE" "$CACHE/tmp"
+chmod 0755 "$OUT" "$FILES"
+# GOTOOLCHAIN=auto: verlangt ein Modul eine neuere Go-Version als die des Systems (Desktop-App und Wails-CLI: Go 1.25,
+# Debian 13: 1.24), lädt Go sie selbst (proxy.golang.org, geprüft gegen sum.golang.org) in den Cache unter $CACHE
+export GOPATH=$CACHE/gopath GOCACHE=$CACHE/gocache GOTOOLCHAIN=${GOTOOLCHAIN:-auto} GOFLAGS=-mod=readonly TMPDIR=$CACHE/tmp
+
+# Niedrige Priorität und eigene Speichergrenze: der Build läuft neben dem Betrieb und soll bei Speichermangel
+# selbst ausgebremst werden, statt dass der OOM-Killer PostgreSQL oder PHP-FPM trifft.
+lowprio() {
+    local mem=${LOWPRIO_MEM:-2500M}
+    if [[ -d /run/systemd/system ]] && command -v systemd-run >/dev/null 2>&1; then
+        systemd-run --scope --quiet --collect -p MemoryHigh="${LOWPRIO_HIGH:-1200M}" -p MemoryMax="$mem" -p CPUWeight=10 -p IOWeight=10 \
+            -- nice -n 19 ionice -c 3 "$@"
+    else
+        nice -n 19 "$@"
+    fi
+}
+
+# Version: Release-Tag (v1.2.3, ggf. mit -<n>-g<commit>), sonst VERSION-Datei + Commit; fremde Tags zählen nicht
+VERSION=$(git -C "$APP_DIR" describe --tags --match 'v[0-9]*' --dirty 2>/dev/null || true)
+if [[ -z $VERSION ]]; then
+    VERSION="$(cat "$APP_DIR/VERSION" 2>/dev/null || echo 0.1.0)-g$(git -C "$APP_DIR" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+fi
+NUMVER=$(printf '%s' "$VERSION" | sed -nE 's/^v?([0-9]+\.[0-9]+\.[0-9]+).*/\1/p')
+NUMVER=${NUMVER:-$(cat "$APP_DIR/VERSION" 2>/dev/null || echo 0.1.0)}
+LDFLAGS="-s -w -X github.com/LuMa-Medien/polder/client/internal/version.Version=$VERSION"
+
+# Quellstand eines Bereichs (Git-Baum) + Server-Adresse → nur bei Änderung bauen
+stamp_of() { local s; s=""; for p in "$@"; do s+=$(git -C "$APP_DIR" rev-parse "HEAD:$p" 2>/dev/null || echo "?"); done; printf '%s|%s|%s' "$s" "$URL" "$VERSION"; }
+up_to_date() { ((!FORCE)) && [[ -r $STATE/$1.stamp && $(<"$STATE/$1.stamp") == "$2" ]]; }
+
+# publish DATEI PLATTFORM ART ARCH – Datei mit Prüfsumme in FILES ablegen und im Manifest vermerken
+MANIFEST_NEW=()
+publish() {
+    local f=$1 platform=$2 kind=$3 arch=$4 name sha size
+    name=$(basename "$f")
+    install -m 0644 "$f" "$FILES/$name.new"
+    mv -f "$FILES/$name.new" "$FILES/$name"
+    sha=$(sha256sum "$FILES/$name" | cut -d' ' -f1)
+    printf '%s  %s\n' "$sha" "$name" > "$FILES/$name.sha256"
+    size=$(stat -c %s "$FILES/$name")
+    MANIFEST_NEW+=("$(jq -cn --arg p "$platform" --arg k "$kind" --arg a "$arch" --arg f "$name" --arg s "$sha" \
+        --argjson z "$size" --arg v "$VERSION" --arg t "$(date -u +%FT%TZ)" \
+        '{platform:$p, kind:$k, arch:$a, file:$f, sha256:$s, size:$z, version:$v, builtAt:$t}')")
+    say "  $name ($platform/$arch, $size Byte)"
+}
+
+# Hinweise zu Drittkomponenten (alle Teile) unter /downloads/ – im Manifest als „notices“; NOTICES_CHANGED=1, wenn neu
+NOTICES_JSON=null NOTICES_CHANGED=0
+publish_notices() {
+    local src=$APP_DIR/THIRD_PARTY_NOTICES.txt name=THIRD_PARTY_NOTICES.txt sha old_sha=""
+    [[ -r $src ]] || return 0
+    if ! cmp -s "$src" "$FILES/$name"; then
+        install -m 0644 "$src" "$FILES/$name.new"
+        mv -f "$FILES/$name.new" "$FILES/$name"
+    fi
+    sha=$(sha256sum "$FILES/$name" | cut -d' ' -f1)
+    NOTICES_JSON=$(jq -cn --arg f "$name" --arg s "$sha" '{file:$f, sha256:$s}')
+    [[ -r $OUT/manifest.json ]] && old_sha=$(jq -r '.notices.sha256 // ""' "$OUT/manifest.json" 2>/dev/null || true)
+    [[ $old_sha == "$sha" ]] || NOTICES_CHANGED=1
+}
+
+# Manifest zusammenführen: neue Einträge ersetzen gleichnamige
+write_manifest() {
+    local old='{"files":[]}' new tmp
+    [[ -r $OUT/manifest.json ]] && old=$(cat "$OUT/manifest.json")
+    new=$(printf '%s\n' "${MANIFEST_NEW[@]}" | jq -s .)
+    tmp=$(mktemp)
+    jq -n --argjson old "$old" --argjson new "$new" --argjson notices "$NOTICES_JSON" \
+        '{files: ((($old.files // []) | map(select(.file as $f | ($new | map(.file) | index($f)) | not))) + $new | sort_by(.platform, .file)),
+          notices: ($notices // $old.notices)}' > "$tmp"
+    install -m 0644 "$tmp" "$OUT/manifest.json"
+    rm -f "$tmp"
+}
+
+# ---------------------------------------------------------------------------------------------------------
+build_agent() {
+    local stamp; stamp=$(stamp_of client deploy/agent)
+    if up_to_date agent "$stamp"; then say "Agent: aktuell ($VERSION)"; return 0; fi
+    command -v go >/dev/null || { warn "$(msg bcl_build_agent_1)"; return 1; }
+    say "$(msg bcl_build_agent_2 "$VERSION")"
+    local tmp t os arch name
+    tmp=$(mktemp -d -p "$CACHE")
+    for t in linux/amd64 linux/arm64 windows/amd64 darwin/amd64 darwin/arm64; do
+        os=${t%/*} arch=${t#*/}
+        name=polder-agent-$os-$arch; [[ $os == windows ]] && name=$name.exe
+        (cd "$SRC" && CGO_ENABLED=0 GOOS=$os GOARCH=$arch lowprio go build -trimpath -ldflags "$LDFLAGS" -o "$tmp/$name" ./cmd/polder-agent)
+        publish "$tmp/$name" "$( [[ $os == darwin ]] && echo macos || echo "$os")" agent "$arch"
+    done
+    # Linux-Installer unter /agent/ (install.sh mit der Adresse dieses Servers; nginx: /opt/polder/agent-dist)
+    local dist=$APP_DIR/agent-dist
+    mkdir -p "$dist.new"
+    for arch in amd64 arm64; do
+        cp "$tmp/polder-agent-linux-$arch" "$dist.new/"
+        (cd "$dist.new" && sha256sum "polder-agent-linux-$arch" > "polder-agent-linux-$arch.sha256")
+    done
+    sed "s|@POLDER_SERVER_URL@|$URL|g" "$APP_DIR/deploy/agent/install.sh" > "$dist.new/install.sh"
+    printf '%s\n' "$VERSION" > "$dist.new/VERSION"
+    printf '%s\n' "$URL" > "$dist.new/SERVER_URL"
+    # Hinweise zu Drittkomponenten des Agents (install.sh legt sie nach /usr/share/doc/polder-agent/)
+    [[ -r $SRC/notices/agent.txt ]] && cp "$SRC/notices/agent.txt" "$dist.new/THIRD_PARTY_NOTICES.txt"
+    chmod 0755 "$dist.new"; chmod 0644 "$dist.new"/*
+    rm -rf "$dist.alt"; [[ -d $dist ]] && mv "$dist" "$dist.alt"; mv "$dist.new" "$dist"; rm -rf "$dist.alt"
+    rm -rf "$tmp"
+    printf '%s' "$stamp" > "$STATE/agent.stamp"
+}
+
+# ---------------------------------------------------------------------------------------------------------
+build_windows() {
+    local stamp; stamp=$(stamp_of client LICENSE)
+    if up_to_date windows "$stamp"; then say "Windows-App: aktuell ($VERSION)"; return 0; fi
+    command -v makensis >/dev/null || { warn "$(msg bcl_build_windows_1)"; return 1; }
+    local wails=$GOPATH/bin/wails
+    if [[ ! -x $wails ]]; then
+        say "$(msg bcl_build_windows_2 "$WAILS_VERSION")"
+        (cd "$CACHE" && GOFLAGS='' lowprio go install "github.com/wailsapp/wails/v2/cmd/wails@$WAILS_VERSION") || { warn "$(msg bcl_build_windows_3)"; return 1; }
+    fi
+    say "$(msg bcl_build_windows_4 "$VERSION")"
+    local tmp; tmp=$(mktemp -d -p "$CACHE")
+    # restic für Windows aus dem offiziellen Release, gegen SHA256SUMS geprüft
+    local base="https://github.com/restic/restic/releases/download/v$RESTIC_VERSION" asset="restic_${RESTIC_VERSION}_windows_amd64.zip"
+    curl -fsSL --retry 3 -o "$tmp/SHA256SUMS" "$base/SHA256SUMS"
+    curl -fsSL --retry 3 -o "$tmp/$asset" "$base/$asset"
+    grep -E "[[:space:]]$asset\$" "$tmp/SHA256SUMS" > "$tmp/$asset.sum"
+    (cd "$tmp" && sha256sum -c "$asset.sum" >/dev/null) || { warn "$(msg bcl_build_windows_5)"; rm -rf "$tmp"; return 1; }
+    (cd "$tmp" && unzip -q -o "$asset" && mv restic_*_windows_amd64.exe restic.exe)
+    # Oberfläche (Wails, WebView2) und Dienst
+    rm -rf "$SRC/desktop/build/bin"
+    (cd "$SRC/desktop" && CGO_ENABLED=0 GOFLAGS='' lowprio "$wails" build -platform windows/amd64 -skipbindings -trimpath -ldflags "$LDFLAGS") \
+        || { warn "Wails-Build fehlgeschlagen"; rm -rf "$tmp"; return 1; }
+    (cd "$SRC" && CGO_ENABLED=0 GOOS=windows GOARCH=amd64 lowprio go build -trimpath -ldflags "$LDFLAGS" -o "$tmp/polder-agent.exe" ./cmd/polder-agent)
+    (cd "$SRC/desktop/installer/windows" && lowprio makensis -V2 "-DVERSION=$NUMVER" "-DVIVERSION=$NUMVER.0" \
+        "-DGUI_EXE=$SRC/desktop/build/bin/Polder.exe" "-DAGENT_EXE=$tmp/polder-agent.exe" "-DRESTIC_EXE=$tmp/restic.exe" \
+        "-DNOTICES_TXT=$SRC/notices/windows.txt" "-DLICENSE_TXT=$APP_DIR/LICENSE" \
+        "-DOUTFILE=$tmp/Polder-Setup.exe" polder.nsi) || { warn "NSIS fehlgeschlagen"; rm -rf "$tmp"; return 1; }
+    publish "$tmp/Polder-Setup.exe" windows desktop amd64
+    rm -rf "$tmp" "$SRC/desktop/build/bin"
+    printf '%s' "$stamp" > "$STATE/windows.stamp"
+}
+
+# ---------------------------------------------------------------------------------------------------------
+# Quellstand für den macOS-Bau auf einem Mac (nur Client, Lizenz, Version) – die API liefert ihn mit Token aus
+MACOS_DIR=${POLDER_CLIENTS_STATE_DIR:-/var/lib/polder/clients}
+prepare_macos_source() {
+    local stamp tmp; stamp=$(stamp_of client LICENSE)
+    if up_to_date macos-src "$stamp" && [[ -r $MACOS_DIR/macos-src.tar.gz ]]; then return 0; fi
+    install -d -o polder -g polder -m 2770 "$MACOS_DIR"
+    tmp=$(mktemp -d -p "$CACHE")
+    git -C "$APP_DIR" archive --format=tar HEAD client LICENSE VERSION | tar -x -C "$tmp"
+    printf 'VERSION=%s\nRESTIC_VERSION=%s\nWAILS_VERSION=%s\n' "$VERSION" "$RESTIC_VERSION" "$WAILS_VERSION" > "$tmp/BUILD_INFO"
+    tar -czf "$MACOS_DIR/macos-src.tar.gz.new" -C "$tmp" .
+    chown polder:polder "$MACOS_DIR/macos-src.tar.gz.new"
+    chmod 0640 "$MACOS_DIR/macos-src.tar.gz.new"
+    mv -f "$MACOS_DIR/macos-src.tar.gz.new" "$MACOS_DIR/macos-src.tar.gz"
+    rm -rf "$tmp"
+    printf '%s' "$stamp" > "$STATE/macos-src.stamp"
+    say "$(msg bcl_macos_src "$VERSION")"
+}
+
+# ---------------------------------------------------------------------------------------------------------
+build_android() {
+    local stamp; stamp=$(stamp_of android)
+    if up_to_date android "$stamp"; then say "Android-App: aktuell ($VERSION)"; return 0; fi
+    local sdk=$BUILD_ROOT/android-sdk ks=/etc/polder/android/release.jks props=/etc/polder/android/keystore.properties
+    [[ -d $sdk && -r $ks && -r $props ]] || { warn "$(msg bcl_build_android_1)"; return 1; }
+    command -v java >/dev/null || { warn "$(msg bcl_build_android_2)"; return 1; }
+    say "$(msg bcl_build_android_3 "$VERSION")"
+    local work=$CACHE/android code
+    rm -rf "$work"; mkdir -p "$work"
+    git -C "$APP_DIR" archive HEAD android | tar -x -C "$work"
+    # Signaturschlüssel nur für die Dauer des Builds in den Arbeitsordner
+    install -m 0600 "$ks" "$work/android/release.jks"
+    sed -E 's#^storeFile=.*#storeFile=release.jks#' "$props" > "$work/android/keystore.properties"
+    printf 'sdk.dir=%s\n' "$sdk" > "$work/android/local.properties"
+    code=$(( $(cat "$STATE/android.code" 2>/dev/null || echo 0) + 1 ))
+    # Speicher: Gradle mit Kotlin im selben Prozess und einem Worker (nur eine JVM); ohne Lint-Prüfung beim Release.
+    # R8 (Verkleinern) nur ab 6 GB RAM – darunter reicht der Heap nicht, die APK wird dann ohne R8 gebaut (größer).
+    local mem_kb heap minify
+    mem_kb=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo 2>/dev/null || echo 0)
+    if ((mem_kb >= 6 * 1024 * 1024)); then heap=2560m minify=true; else heap=1536m minify=false; fi
+    if ! (cd "$work/android" && GRADLE_USER_HOME=$CACHE/gradle ANDROID_HOME=$sdk POLDER_SERVER_URL=$URL \
+        POLDER_VERSION_NAME=$NUMVER POLDER_VERSION_CODE=$code LOWPRIO_MEM=3500M LOWPRIO_HIGH=3000M \
+        lowprio ./gradlew --no-daemon --max-workers=1 -Dorg.gradle.parallel=false \
+        "-Dorg.gradle.jvmargs=-Xmx$heap -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8" \
+        -Pkotlin.compiler.execution.strategy=in-process -Ppolder.releaseLint=false "-Ppolder.minify=$minify" \
+        assembleRelease); then
+        rm -rf "$work"
+        warn "Android-Build fehlgeschlagen"
+        return 1
+    fi
+    cp "$work/android/app/build/outputs/apk/release/app-release.apk" "$CACHE/polder.apk"
+    rm -rf "$work"
+    publish "$CACHE/polder.apk" android app universal
+    rm -f "$CACHE/polder.apk"
+    printf '%s' "$code" > "$STATE/android.code"
+    printf '%s' "$stamp" > "$STATE/android.stamp"
+}
+
+rc=0
+want() { [[ -z $ONLY || $ONLY == "$1" ]]; }
+if want agent && [[ $(setting CLIENT_BUILD_AGENT 1) == 1 ]]; then build_agent || rc=1; fi
+if want windows && { [[ $ONLY == windows ]] || [[ $(setting CLIENT_BUILD_WINDOWS 0) == 1 ]]; }; then build_windows || rc=1; fi
+if want macos; then prepare_macos_source || rc=1; fi
+if want android && { [[ $ONLY == android ]] || [[ $(setting CLIENT_BUILD_ANDROID 0) == 1 || $(conf_get BUILD_ANDROID) == 1 ]]; }; then build_android || rc=1; fi
+publish_notices
+if ((${#MANIFEST_NEW[@]} > 0 || NOTICES_CHANGED)); then write_manifest; fi
+exit $rc

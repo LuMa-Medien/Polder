@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+    <title>Polder</title>
+    <organization>com.lumamedien</organization>
+    <welcome file="welcome.html" mime-type="text/html"/>
+    @LICENSE@
+    <conclusion file="conclusion.html" mime-type="text/html"/>
+    <options customize="never" require-scripts="false" hostArchitectures="arm64,x86_64"/>
+    <domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>
+    <volume-check>
+        <allowed-os-versions>
+            <os-version min="12.0"/>
+        </allowed-os-versions>
+    </volume-check>
+    <choices-outline>
+        <line choice="default">
+            <line choice="com.lumamedien.polder.pkg"/>
+        </line>
+    </choices-outline>
+    <choice id="default"/>
+    <choice id="com.lumamedien.polder.pkg" visible="false">
+        <pkg-ref id="com.lumamedien.polder.pkg"/>
+    </choice>
+    <pkg-ref id="com.lumamedien.polder.pkg" version="@VERSION@" onConclusion="none">Polder-component.pkg</pkg-ref>
+</installer-gui-script>

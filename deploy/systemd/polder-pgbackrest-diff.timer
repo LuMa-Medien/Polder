@@ -1,0 +1,11 @@
+[Unit]
+Description=Polder pgBackRest Differenzsicherung (Mon..Sat *-*-* 03:15:00 UTC)
+
+[Timer]
+OnCalendar=Mon..Sat *-*-* 03:15:00
+Persistent=true
+RandomizedDelaySec=2min
+Unit=polder-pgbackrest-diff.service
+
+[Install]
+WantedBy=timers.target

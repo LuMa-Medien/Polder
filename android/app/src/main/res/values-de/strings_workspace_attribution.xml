@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Urhebernennung und Nutzungsrechte bei Workspace-Link-Uploads (Verwaltung und Nachweis in den Datei-Details) -->
+<resources>
+    <!-- Einstellungen je Link -->
+    <string name="workspaces_attribution">Urhebernennung abfragen</string>
+    <string name="workspaces_attribution_hint">Gäste können Instagram, TikTok und eine weitere Plattform angeben und eine Veröffentlichung nur mit Nennung erlauben.</string>
+    <string name="workspaces_usage_rights">Nutzungsrecht einholen</string>
+    <string name="workspaces_usage_rights_on">An – Gäste bestätigen den Text vor dem Upload</string>
+    <string name="workspaces_usage_rights_off">Aus</string>
+    <string name="workspaces_usage_rights_hint">Gäste müssen vor dem Hochladen den folgenden Text bestätigen. Eine Änderung gilt nur für künftige Uploads.</string>
+    <string name="workspaces_usage_rights_upload_only">Nur bei Links mit „Hochladen“.</string>
+    <string name="workspaces_usage_text_placeholder">Text, den Gäste bestätigen</string>
+    <string name="workspaces_usage_text_counter">%1$d / %2$d Zeichen</string>
+    <string name="workspaces_usage_text_reset">Vorgabetext einsetzen</string>
+    <string name="workspaces_usage_text_too_short">Der Text braucht mindestens %1$d Zeichen.</string>
+    <string name="workspaces_usage_text_too_long">Der Text darf höchstens %1$d Zeichen haben.</string>
+    <string name="workspaces_usage_text_html">Der Text darf kein HTML enthalten – nur Klartext und Zeilenumbrüche.</string>
+    <string name="workspaces_usage_text_invalid">Der Text enthält unzulässige Steuerzeichen.</string>
+    <string name="workspaces_usage_owner_fallback">dem Inhaber dieses Links</string>
+    <string name="workspaces_usage_rights_saved">Nutzungsrecht gespeichert</string>
+    <string name="workspaces_usage_rights_disabled">Nutzungsrecht ausgeschaltet</string>
+
+    <!-- Aktivität -->
+    <string name="workspaces_activity_credit_required">Nennung verlangt: %1$s</string>
+    <string name="workspaces_activity_credit_required_plain">Nennung verlangt</string>
+    <string name="workspaces_activity_creators">Urheber: %1$s</string>
+    <string name="workspaces_activity_usage_accepted">Nutzungsrecht bestätigt</string>
+
+    <!-- Datei-Details -->
+    <string name="file_details_size">Größe</string>
+    <string name="file_details_modified">Geändert</string>
+    <string name="file_details_trashed">Im Papierkorb seit</string>
+    <string name="workspace_upload_section">Über Workspace-Link hochgeladen</string>
+    <string name="workspace_upload_at">Hochgeladen am</string>
+    <string name="workspace_upload_link">Link</string>
+    <string name="workspace_upload_name">Name</string>
+    <string name="workspace_upload_name_none">Nicht angegeben</string>
+    <string name="workspace_upload_credit">Urhebernennung</string>
+    <string name="workspace_upload_credit_required">Veröffentlichung nur mit Urhebernennung</string>
+    <string name="workspace_upload_credit_optional">Keine Nennung verlangt</string>
+    <string name="workspace_upload_instagram">Instagram</string>
+    <string name="workspace_upload_tiktok">TikTok</string>
+    <string name="workspace_upload_other">Weitere Plattform</string>
+    <string name="workspace_upload_usage">Nutzungsrecht</string>
+    <string name="workspace_upload_usage_accepted">Bestätigt</string>
+    <string name="workspace_upload_usage_not_accepted">Nicht eingeholt</string>
+    <string name="workspace_upload_usage_show">Text anzeigen</string>
+    <string name="workspace_upload_usage_text_title">Bestätigtes Nutzungsrecht</string>
+    <string name="workspace_upload_usage_text_missing">Der Text ist nicht mehr verfügbar.</string>
+    <string name="workspace_upload_text_id">Text-ID: %1$s</string>
+    <string name="workspace_upload_open_profile_failed">Keine App zum Öffnen des Profils gefunden.</string>
+</resources>

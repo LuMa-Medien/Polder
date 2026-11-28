@@ -1,0 +1,13 @@
+# Zielort: /etc/logrotate.d/polder
+# "su polder polder" ist nötig, weil /var/log/polder für die Gruppe beschreibbar ist
+# (logrotate verweigert sonst die Rotation).
+/var/log/polder/*.log {
+    daily
+    rotate 14
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+    su polder polder
+}

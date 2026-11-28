@@ -1,0 +1,23 @@
+# Schickt einen kritischen Alarm (Push + Mail), wenn eine andere Unit fehlschlägt – aber erst, wenn die
+# Störung nach 15 min noch besteht oder sich wiederholt (polder-alert-gate; bis dahin nur Journal-Eintrag).
+# Einbindung dort: OnFailure=polder-alert@%n.service   (%i = Name der fehlgeschlagenen Unit; %I würde „-“ als „/“ ausgeben)
+[Unit]
+Description=Polder Alarm: %i ist fehlgeschlagen
+After=postgresql.service
+
+[Service]
+Type=oneshot
+# „+“: als root und ohne die Sandbox unten (braucht systemctl für Zustand, Neustart, Wiederholung)
+ExecCondition=+/usr/local/sbin/polder-alert-gate %i
+User=polder
+Group=polder
+UMask=0007
+WorkingDirectory=/opt/polder/server
+ExecStart=/opt/polder/server/bin/polder notify:send --level=critical --dedupe=unit-failed:%i --dedupe-seconds=43200 --title="Dienst fehlgeschlagen" --body="Die systemd-Unit %i auf %H ist fehlgeschlagen. Details: journalctl -u %i -n 100"
+# 15 min Wartezeit + Wiederholung (Healthcheck bis 10 min) + Puffer
+TimeoutStartSec=45min
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/polder /var/log/polder /var/cache/polder

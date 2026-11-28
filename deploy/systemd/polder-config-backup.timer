@@ -1,0 +1,11 @@
+[Unit]
+Description=Polder Konfigurations-Backup täglich
+
+[Timer]
+OnCalendar=*-*-* 02:30:00
+Persistent=true
+RandomizedDelaySec=5min
+Unit=polder-config-backup.service
+
+[Install]
+WantedBy=timers.target

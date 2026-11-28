@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Polder – Selbsttest der Medien-Sandbox (bubblewrap)
+#
+# Läuft als ExecStartPre= der Worker media und import (also mit der Härtung der Unit!) und
+# bricht den Start mit einer klaren Meldung ab, wenn bwrap in dieser Umgebung nicht funktioniert
+# (z. B. wegen ProtectKernelTunables=yes oder RestrictNamespaces). Ohne diesen Test würden alle
+# Medienwerkzeuge unbemerkt scheitern. Bei MEDIA_TOOL_SANDBOX=none passiert nichts.
+set -uo pipefail
+
+# shellcheck source=../lib/polder-i18n.sh
+. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/polder-i18n.sh"
+
+ENV_FILE="${POLDER_ENV_FILE:-/etc/polder/polder.env}"
+mode=$(grep -E '^MEDIA_TOOL_SANDBOX=' "$ENV_FILE" 2>/dev/null | tail -n 1 | cut -d= -f2- | tr -d "\"' ")
+mode=${mode:-none}
+[[ $mode == bwrap ]] || exit 0
+
+if err=$(bwrap --unshare-all --die-with-parent --new-session --cap-drop ALL \
+    --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/sbin /sbin \
+    --symlink usr/lib /lib --symlink usr/lib64 /lib64 \
+    --proc /proc --dev /dev --tmpfs /tmp -- /usr/bin/true 2>&1); then
+    exit 0
+fi
+printf '%s: %s\n' "$(msg err_label)" "$(msg sbx_failed "$err")" >&2
+printf '%s\n' "$(msg sbx_check)" >&2
+exit 1

@@ -1,0 +1,11 @@
+[Unit]
+Description=Polder pgBackRest Vollsicherung (Sun *-*-* 03:15:00 UTC)
+
+[Timer]
+OnCalendar=Sun *-*-* 03:15:00
+Persistent=true
+RandomizedDelaySec=2min
+Unit=polder-pgbackrest-full.service
+
+[Install]
+WantedBy=timers.target

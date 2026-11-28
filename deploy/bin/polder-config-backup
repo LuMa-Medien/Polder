@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# Polder – verschlüsseltes Konfigurations-Backup
+#
+# Verfahren (EIN Weg): tar → age (Public-Key-Verschlüsselung).
+#   - Empfänger (öffentlicher Schlüssel, "age1…") steht in /etc/polder/backup-recipient.txt
+#     (eine Zeile pro Empfänger, Kommentarzeilen mit # erlaubt). Der PRIVATE Schlüssel
+#     liegt nie auf dem Server, sondern offline (Papier/USB, wie der Hauptschlüssel).
+#   - Schlüsselpaar einmalig auf dem eigenen Rechner erzeugen:  age-keygen -o polder-backup.key
+#     Die ausgegebene Zeile "Public key: age1…" in die Empfängerdatei eintragen.
+#   - Entschlüsseln:  age -d -i polder-backup.key config-….tar.age | tar -xf - -C /ziel
+#
+# Gesichert: /etc/polder, /etc/nginx/sites-available, /etc/pgbackrest (enthält die
+# Passphrase des pgBackRest-Repositorys!) und die angepassten Mount-Units.
+# NICHT gesichert: /etc/polder/keys. Der Hauptschlüssel (KEK) darf niemals auf die
+# Storage Box gelangen, auch nicht verschlüsselt – er wird ausschließlich offline gesichert.
+#
+# Ablage (Backup-Speicher, läuft als root): <Backup-Ziel>/config/config-<host>-<UTC-Zeitstempel>.tar.age – Backup-Ziel
+# ist /mnt/storagebox-backup (Netzwerkspeicher) bzw. <BACKUP_DIR>/server (lokal, siehe /etc/polder/install.conf),
+# es bleiben die letzten 30 Stück.
+set -euo pipefail
+
+# shellcheck source=../lib/polder-i18n.sh
+. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/polder-i18n.sh"
+
+RECIPIENT_FILE="${POLDER_BACKUP_RECIPIENT:-/etc/polder/backup-recipient.txt}"
+# Backup-Ziel aus den Installationsantworten (lokaler Backup-Speicher) bzw. der Netzwerk-Mount
+TARGET=/mnt/storagebox-backup
+if grep -qE "^BACKUP_MODE='?local'?$" /etc/polder/install.conf 2>/dev/null; then
+    TARGET=$(sed -nE "s/^BACKUP_DIR='?([^']*)'?$/\1/p" /etc/polder/install.conf | tail -n 1)/server
+fi
+DEST_DIR="${POLDER_BACKUP_DEST:-$TARGET/config}"
+MARKER="${POLDER_BACKUP_MARKER:-$TARGET/.polder-backup-marker}"
+KEEP=30
+HOST=$(hostname -s)
+TS=$(date -u +%Y%m%dT%H%M%SZ)
+
+umask 077
+
+die() { printf '%s: %s\n' "$(msg err_label)" "$*" >&2; exit 1; }
+
+command -v age >/dev/null || die "$(msg cbk_die_1)"
+[[ -s $RECIPIENT_FILE ]] || die "$(msg cbk_die_2 "$RECIPIENT_FILE")"
+grep -qE '^(age1|ssh-)' "$RECIPIENT_FILE" || die "$(msg cbk_die_3 "$RECIPIENT_FILE")"
+
+# Marker prüfen: sonst würde das Archiv auf die lokale Platte statt auf die Box geschrieben
+timeout 10 stat -- "$MARKER" >/dev/null 2>&1 || die "$(msg cbk_die_4 "$MARKER")"
+
+mkdir -p "$DEST_DIR"
+final="$DEST_DIR/config-$HOST-$TS.tar.age"
+part="$final.part"
+trap 'rm -f -- "$part"' EXIT
+
+# Nur vorhandene Pfade aufnehmen (relativ zu /)
+paths=()
+for p in etc/polder etc/nginx/sites-available etc/pgbackrest etc/systemd/system/mnt-storagebox.mount 'etc/systemd/system/mnt-storagebox\x2dbackup.mount' 'etc/systemd/system/mnt-storagebox\x2dverify.mount'; do
+    [[ -e /$p ]] && paths+=("$p")
+done
+# Mount-Units weiterer Storage Boxen (polder-storage-add); ihre Zugangsdaten und box<N>.conf liegen unter /etc/polder
+for p in /etc/systemd/system/mnt-storagebox\\x2d[0-9]*.*mount /etc/systemd/system/mnt-storagebox\\x2dverify\\x2d[0-9]*.*mount; do
+    [[ -e $p ]] && paths+=("${p#/}")
+done
+((${#paths[@]} > 0)) || die "Keine Pfade zum Sichern gefunden"
+
+# Hauptschlüssel ausdrücklich ausschließen (Verzeichnis und alles darunter)
+tar -C / \
+    --exclude='etc/polder/keys' \
+    --exclude='etc/polder/keys/*' \
+    --warning=no-file-changed \
+    -cf - "${paths[@]}" \
+    | age -R "$RECIPIENT_FILE" -o "$part"
+
+[[ -s $part ]] || die "$(msg cbk_die_5)"
+sync -- "$part" 2>/dev/null || sync
+mv -f -- "$part" "$final"
+trap - EXIT
+printf 'Konfigurations-Backup geschrieben: %s (%s Byte)\n' "$final" "$(stat -c %s -- "$final")"
+
+# Aufbewahrung: nur die neuesten $KEEP Archive behalten (Zeitstempel im Namen sortiert lexikalisch)
+mapfile -t all < <(find "$DEST_DIR" -maxdepth 1 -type f -name "config-$HOST-*.tar.age" -printf '%f\n' | sort)
+if ((${#all[@]} > KEEP)); then
+    for f in "${all[@]:0:${#all[@]}-KEEP}"; do
+        rm -f -- "${DEST_DIR:?}/$f"
+        printf 'Altes Backup entfernt: %s\n' "$f"
+    done
+fi

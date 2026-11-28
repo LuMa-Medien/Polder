@@ -1,0 +1,69 @@
+# Storage-Box-Mount per SFTP (rclone mount, FUSE) – eine Instanz je Mount:
+#   data            /mnt/storagebox             Daten, schreibend (Besitzer polder)
+#   verify          /mnt/storagebox-verify      dieselben Daten, nur lesend, ohne Cache (Verifikation)
+#   backup          /mnt/storagebox-backup      Datenbank- und Konfigurations-Backups (Besitzer postgres)
+#   box<N>, verify-box<N>                       weitere Boxen des Speicherpools (polder-storage-add)
+#   import          /mnt/import                 optional: Takeout-Import (install.sh import-mount)
+# Konfiguration je Instanz: /etc/polder/rclone/<instanz>.env (install.sh, polder-storage-add; Vorlagen deploy/rclone/).
+# Ohne diese Datei startet die Instanz nicht (Bedingung) – so stören die Abhängigkeiten der Worker im SMB-Modus nicht.
+#
+# Warum rclone statt Kernel-SMB: Ein hängender Mount lässt sich im laufenden Betrieb lösen. Stoppen hängt den
+# Mount lazy aus (fusermount3 -uz); endet rclone, bricht der Kernel die FUSE-Verbindung ab und alle wartenden
+# Zugriffe kehren mit einem Fehler zurück (kein Prozess bleibt im Zustand D). Neustart:
+#   systemctl restart polder-storagebox@data
+# Bewusst OHNE Sandboxing mit eigenem Mount-Namespace (ProtectSystem, PrivateTmp …): der Mount muss im
+# Host-Namespace entstehen.
+[Unit]
+Description=Polder Storage Box %i (SFTP, rclone)
+Documentation=file:///opt/polder/docs/BETRIEB.md
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/polder/rclone/%i.env
+# Kein Startlimit: Die Wartezeit zwischen Neustarts wächst stattdessen (RestartSteps) bis 10 Minuten
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+EnvironmentFile=/etc/polder/rclone/%i.env
+# Alter, verwaister FUSE-Mount („Transport endpoint is not connected“) weg; SMB-Mount am selben Ort = Abbruch
+ExecStartPre=-/usr/bin/fusermount3 -uz ${MOUNT_POINT}
+ExecStartPre=/usr/local/sbin/polder-storage-watchdog prestart %i
+# Feste Robustheits-Optionen hier, alles Rollenabhängige (Benutzer, Cache, nur lesen …) als RCLONE_* in der .env:
+#   --contimeout/--timeout: tote Verbindungen enden nach 20 s bzw. 60 s ohne Daten mit einem Fehler statt zu hängen
+#   --low-level-retries=3: ein Zugriff wartet höchstens wenige Versuche, dann EIO (der Aufrufer wiederholt selbst)
+#   --sftp-idle-timeout: ungenutzte SSH-Verbindungen nach 45 s schließen (vor --timeout)
+#   --allow-other + --default-permissions: polder/polder-api/postgres dürfen zugreifen, der Kernel prüft die Rechte
+ExecStart=/usr/local/bin/rclone mount :sftp:${REMOTE_PATH} ${MOUNT_POINT} \
+    --config=/dev/null \
+    --cache-dir=/var/cache/polder-rclone/%i \
+    --sftp-shell-type=unix \
+    --sftp-idle-timeout=45s \
+    --contimeout=20s \
+    --timeout=60s \
+    --low-level-retries=3 \
+    --retries=1 \
+    --allow-other \
+    --default-permissions \
+    --devname=storagebox-%i \
+    --log-systemd \
+    --log-level=NOTICE
+ExecStop=-/usr/bin/fusermount3 -uz ${MOUNT_POINT}
+Restart=always
+RestartSec=5
+RestartSteps=8
+RestartMaxDelaySec=10min
+TimeoutStartSec=90
+TimeoutStopSec=30
+# Cache für Dateien, die zum Lesen und Schreiben geöffnet werden (vfs-cache-mode minimal/writes)
+CacheDirectory=polder-rclone/%i
+CacheDirectoryMode=0700
+# Speicherbremse (4-GB-Server): lieber rclone neu starten als den OOM-Killer an PostgreSQL lassen
+MemoryHigh=400M
+MemoryMax=800M
+OOMScoreAdjust=-500
+NoNewPrivileges=yes
+LockPersonality=yes
+RestrictRealtime=yes
+
+[Install]
+WantedBy=multi-user.target

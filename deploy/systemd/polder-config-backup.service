@@ -1,0 +1,14 @@
+# Verschlüsseltes Konfigurations-Backup (age) auf den Backup-Mount der Storage Box.
+# Schlüsselverzeichnis /etc/polder/keys wird bewusst NICHT gesichert (siehe Skript).
+[Unit]
+Description=Polder Konfigurations-Backup
+After=mnt-storagebox\x2dbackup.automount polder-storagebox@backup.service
+Wants=mnt-storagebox\x2dbackup.automount polder-storagebox@backup.service
+OnFailure=polder-alert@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/polder-config-backup
+TimeoutStartSec=15min
+Nice=10
+NoNewPrivileges=yes

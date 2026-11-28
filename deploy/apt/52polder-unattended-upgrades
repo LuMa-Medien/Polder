@@ -1,0 +1,6 @@
+// Zielort: /etc/apt/apt.conf.d/52polder-unattended-upgrades
+// Sicherheitsupdates automatisch einspielen (Debian-Standardherkunft security bleibt aktiv).
+// Kein automatischer Neustart: Kernel-Updates werden bei Gelegenheit manuell mit "reboot" aktiv.
+Unattended-Upgrade::Automatic-Reboot "false";
+Unattended-Upgrade::Remove-Unused-Dependencies "true";
+Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";

@@ -1,0 +1,19 @@
+# Dritter Mount: dieselben Daten (Daten-Sub-Account), aber NUR LESBAR und ohne Seitencache.
+# Der Worker liest darüber geschriebene Dateien zur Verifikation zurück und bekommt wirklich die
+# Daten der Box zu sehen, nicht den lokalen Cache des Schreib-Mounts /mnt/storagebox.
+# Im Repo ohne Backslash (Windows); install.sh installiert die Datei unter dem Namen aus: systemd-escape -p --suffix=mount /mnt/storagebox-verify
+# install.sh ersetzt die Zeile What= durch die echten Werte (STORAGEBOX_HOST/USER).
+[Unit]
+Description=Hetzner Storage Box, Verifikation (schreibgeschützt, ohne Cache)
+Documentation=file:///opt/polder/docs/BETRIEB.md
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Mount]
+What=//u000000.your-storagebox.de/u000000-sub1
+Where=/mnt/storagebox-verify
+Type=cifs
+# ro = schreibgeschützt; cache=none + actimeo=0 = jeder Lesezugriff geht an die Box
+Options=vers=3.1.1,seal,ro,cache=none,actimeo=0,uid=polder,gid=polder,file_mode=0660,dir_mode=0770,credentials=/etc/polder/storagebox.cred,iocharset=utf8,echo_interval=10,nobrl,nosuid,nodev,noexec,_netdev
+TimeoutSec=30

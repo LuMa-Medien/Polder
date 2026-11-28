@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Polder-Logo (ganzes Symbol wie das App-Icon, sichtbarer Bereich) für Start-/Anmeldebildschirm -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="72dp"
+    android:height="72dp"
+    android:viewportWidth="72"
+    android:viewportHeight="72">
+    <group android:translateX="-18" android:translateY="-18">
+        <path android:pathData="M0,0h108v108h-108z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="0" android:endY="108">
+                    <item android:offset="0" android:color="#FF16234A" />
+                    <item android:offset="1" android:color="#FF0A0F1E" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <group android:pivotX="54" android:pivotY="54" android:scaleX="0.9" android:scaleY="0.9">
+            <path
+                android:pathData="M42,33.2A24,24 0,1 0,66 33.2"
+                android:strokeColor="#FFE6ECF8"
+                android:strokeWidth="6"
+                android:strokeLineCap="round" />
+            <path
+                android:pathData="M58.6,29L70.6,27.8L64.4,39.4Z"
+                android:fillColor="#FFE6ECF8"
+                android:strokeColor="#FFE6ECF8"
+                android:strokeWidth="2"
+                android:strokeLineJoin="round" />
+            <path android:pathData="M45,43h18a3,3 0,0 1,0 6h-18a3,3 0,0 1,0 -6z">
+                <aapt:attr name="android:fillColor">
+                    <gradient android:type="linear" android:startX="42" android:startY="43" android:endX="66" android:endY="49">
+                        <item android:offset="0" android:color="#FF3EC6FF" />
+                        <item android:offset="1" android:color="#FF2F6BFF" />
+                    </gradient>
+                </aapt:attr>
+            </path>
+            <path android:pathData="M45,52h18a3,3 0,0 1,0 6h-18a3,3 0,0 1,0 -6z">
+                <aapt:attr name="android:fillColor">
+                    <gradient android:type="linear" android:startX="42" android:startY="52" android:endX="66" android:endY="58">
+                        <item android:offset="0" android:color="#FFB05CFF" />
+                        <item android:offset="1" android:color="#FF7B4DFF" />
+                    </gradient>
+                </aapt:attr>
+            </path>
+            <path android:pathData="M45,61h18a3,3 0,0 1,0 6h-18a3,3 0,0 1,0 -6z">
+                <aapt:attr name="android:fillColor">
+                    <gradient android:type="linear" android:startX="42" android:startY="61" android:endX="66" android:endY="67">
+                        <item android:offset="0" android:color="#FFFFB547" />
+                        <item android:offset="1" android:color="#FFFF5C8A" />
+                    </gradient>
+                </aapt:attr>
+            </path>
+        </group>
+    </group>
+</vector>

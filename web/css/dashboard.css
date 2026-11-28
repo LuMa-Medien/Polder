@@ -1,0 +1,662 @@
+/* Polder – Dashboard (Auslastung, Höchstwerte, Verlaufsdiagramme). Ergänzt app.css/files.css;
+   Diagrammfarben als Variablen (Hell/Dunkel nach System), keine Inline-Stile im Markup. */
+
+.dashboard {
+  --dv-line: #2a78d6;
+  --dv-grid: #e6e6e6;
+  --dv-axis: #6b6b6b;
+  --dv-tip-bg: #ffffff;
+  --dv-ring: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  .dashboard {
+    --dv-line: #3987e5;
+    --dv-grid: #2c2c2c;
+    --dv-axis: #a0a0a0;
+    --dv-tip-bg: #252525;
+    --dv-ring: #171717;
+  }
+}
+
+.dashboard .settings-scroll { padding-bottom: 56px; }
+.dv-body { max-width: 1240px; }
+.dv-section + .dv-section { margin-top: 8px; }
+.dv-count { margin-left: 8px; padding: 1px 9px; border-radius: 10px; background: var(--tonal); color: var(--fg2); font-size: 12px; font-weight: 600; }
+
+/* Schalter „PCs anzeigen“ */
+.dv-switch { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 20px; background: var(--tonal); font-size: 14px; font-weight: 600; cursor: pointer; margin-right: 4px; white-space: nowrap; }
+.dv-switch input { width: 18px; height: 18px; margin: 0; accent-color: var(--control); }
+.dv-switch:focus-within { outline: 2px solid var(--control); }
+
+/* Kartenraster */
+.dv-grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 14px; align-items: start; }
+.dv-grid-charts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap: 14px; align-items: start; }
+.dv-grid-cards > .card, .dv-grid-charts > .card, .dv-summary > .card { margin: 0; }
+.dv-card { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; min-width: 0; }
+.dv-card.offline .dv-head .device-name { opacity: 0.85; }
+.dv-head { display: flex; align-items: flex-start; gap: 14px; text-decoration: none; color: var(--fg); min-width: 0; border-radius: 18px; }
+.dv-link { margin: -6px -8px; padding: 6px 8px; }
+.dv-link:hover { background: var(--hover); }
+.dv-link:focus-visible { outline: 2px solid var(--control); }
+.dv-head .device-text { min-width: 0; }
+.dv-head .device-sub { overflow-wrap: anywhere; }
+.dv-head .device-go { margin-left: auto; flex: none; }
+.dv-sub { font-size: 13px; font-weight: 700; color: var(--fg2); margin: 6px 0 -2px; letter-spacing: 0.02em; text-transform: none; }
+
+/* Kennzahlen und Balken */
+.dv-metrics, .dv-fs { display: grid; gap: 12px; }
+.dv-metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); }
+.dv-fs { grid-template-columns: 1fr; gap: 10px; }
+.dv-metrics.stale, .dv-fs.stale { opacity: 0.6; }
+.dv-metric { min-width: 0; }
+.dv-metric.wide { grid-column: 1 / -1; }
+.dv-metric-line { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 14px; }
+.dv-metric-label { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.dv-metric-value { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.dv-metric .progress.small { margin: 6px 0 0; }
+.dv-metric-sub { font-size: 12px; color: var(--fg2); margin-top: 3px; overflow-wrap: anywhere; }
+.dv-flag { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 9px; font-size: 11.5px; font-weight: 700; }
+.dv-flag.warn { background: rgba(242, 153, 0, 0.18); color: var(--warn); }
+.dv-flag.bad { background: rgba(229, 53, 59, 0.15); color: var(--danger); }
+.dv-stale-note { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: var(--fg2); }
+.dv-stale-note .icon { fill: var(--fg2); }
+
+/* Höchstwerte */
+.dv-table-wrap { overflow-x: auto; max-width: 100%; }
+.dv-peaks { width: 100%; border-collapse: separate; border-spacing: 3px 2px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.dv-caption { text-align: left; font-size: 13px; font-weight: 700; color: var(--fg2); padding: 4px 0; caption-side: top; }
+.dv-peaks th, .dv-peaks td { padding: 6px 8px; text-align: right; white-space: nowrap; }
+.dv-peaks thead th { color: var(--fg2); font-weight: 600; font-size: 12px; }
+.dv-peaks tbody th { text-align: left; font-weight: 600; white-space: normal; min-width: 90px; max-width: 160px; overflow-wrap: anywhere; }
+.dv-peaks thead th:first-child { text-align: left; }
+.dv-peaks td { background: var(--tonal); border-radius: 10px; }
+.dv-peaks td.none { color: var(--fg2); }
+.dv-peaks td.lvl-warn { background: rgba(242, 153, 0, 0.2); font-weight: 700; }
+.dv-peaks td.lvl-bad { background: rgba(229, 53, 59, 0.2); font-weight: 700; }
+
+/* Backup, Quellen, Fakten */
+.dv-backup { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; font-size: 13px; color: var(--fg2); padding-top: 12px; border-top: 1px solid var(--divider); margin-top: auto; }
+.dv-backup .icon { fill: var(--fg2); }
+.dv-backup .badge { margin: 0; }
+.dv-sources { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.dv-sources li { padding: 3px 12px; border-radius: 12px; background: var(--tonal); font-size: 12.5px; overflow-wrap: anywhere; }
+.dv-facts .kv:last-child { border-bottom: none; padding-bottom: 0; }
+
+/* Leerer Zustand */
+.dv-empty-box { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 16px; background: var(--tonal); font-size: 13px; line-height: 1.5; }
+.dv-empty-box .icon { margin-top: 2px; fill: var(--fg2); }
+.dv-empty-box p { margin: 0 0 8px; }
+.dv-empty-box > div { min-width: 0; flex: 1; }
+.dv-cmd { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.dv-cmd code { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; padding: 8px 10px; border-radius: 10px; background: var(--card); font-size: 12px; }
+
+/* Detail */
+.dv-range-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; }
+.dv-range-row .section-title { margin: 14px 4px 8px; }
+.dv-range { margin: 4px 0 8px; }
+.dv-chart-card { padding: 16px 18px; min-width: 0; }
+.dv-chart-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; margin-bottom: 6px; }
+.dv-chart-head h3 { margin: 0; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.dv-chart-meta { font-size: 12.5px; color: var(--fg2); font-variant-numeric: tabular-nums; }
+
+/* Diagramm */
+.dv-chart { min-width: 0; }
+.dv-plot { position: relative; width: 100%; min-height: 216px; }
+.dv-svg { display: block; max-width: 100%; touch-action: pan-y; overflow: visible; }
+.dv-svg:focus-visible { outline: 2px solid var(--control); outline-offset: 2px; border-radius: 6px; }
+.dv-grid { stroke: var(--dv-grid); stroke-width: 1; }
+.dv-tick { stroke: var(--dv-grid); stroke-width: 1; }
+.dv-axis { fill: var(--dv-axis); font-size: 11px; font-family: var(--font); font-variant-numeric: tabular-nums; }
+.dv-area { fill: var(--dv-line); fill-opacity: 0.14; stroke: none; }
+.dv-max { stroke: var(--dv-line); stroke-opacity: 0.35; stroke-width: 1; stroke-linejoin: round; }
+.dv-line { stroke: var(--dv-line); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.dv-dot { fill: var(--dv-line); }
+.dv-cross { stroke: var(--dv-axis); stroke-width: 1; stroke-opacity: 0.6; pointer-events: none; }
+.dv-hover-avg { fill: var(--dv-line); stroke: var(--dv-ring); stroke-width: 2; pointer-events: none; }
+.dv-hover-max { fill: none; stroke: var(--dv-line); stroke-width: 1.5; pointer-events: none; }
+.dv-svg .hidden { display: none; }
+.dv-hit { cursor: crosshair; }
+.dv-tip { position: absolute; z-index: 3; min-width: 150px; max-width: 220px; padding: 8px 10px; border-radius: 12px; background: var(--dv-tip-bg); box-shadow: var(--shadow); font-size: 12.5px; pointer-events: none; }
+.dv-tip.hidden { display: none; }
+.dv-tip-time { font-weight: 700; margin-bottom: 4px; }
+.dv-tip-row { display: flex; align-items: center; gap: 8px; line-height: 1.6; }
+.dv-tip-row span:nth-child(2) { flex: 1; color: var(--fg2); }
+.dv-tip-row strong { font-variant-numeric: tabular-nums; }
+.dv-key { display: flex; gap: 16px; font-size: 12px; color: var(--fg2); margin-top: 4px; }
+.dv-key-item { display: inline-flex; align-items: center; gap: 6px; }
+.dv-key-line { display: inline-block; width: 16px; height: 0; border-top: 2px solid var(--dv-line); border-radius: 1px; flex: none; }
+.dv-key-area { display: inline-block; width: 16px; height: 10px; border-radius: 3px; background: var(--dv-line); opacity: 0.3; flex: none; }
+.dv-empty { padding: 28px 8px; text-align: center; color: var(--fg2); font-size: 13px; }
+.dv-table-details { margin-top: 8px; font-size: 13px; }
+.dv-table-details summary { cursor: pointer; color: var(--control); font-weight: 600; padding: 4px 0; }
+.dv-table-details .dv-table-wrap { max-height: 260px; overflow-y: auto; }
+.dv-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.dv-table th, .dv-table td { padding: 5px 8px; text-align: right; border-bottom: 1px solid var(--divider); }
+.dv-table th:first-child, .dv-table td:first-child { text-align: left; }
+.dv-table thead th { position: sticky; top: 0; background: var(--card); color: var(--fg2); font-size: 12px; }
+
+@media (max-width: 640px) {
+  .dashboard .toolbar { flex-wrap: wrap; }
+  .dashboard .tb-actions { flex-wrap: wrap; }
+  .dv-card { padding: 14px; }
+  .dv-chart-card { padding: 12px; }
+  .dv-metrics { grid-template-columns: 1fr; }
+  /* Höchstwert-Tabellen: je Kennzahl ein Block mit vier Spalten (Beschriftung über dem Wert) statt seitlichem Scrollen */
+  .dv-peaks, .dv-peaks tbody { display: block; }
+  .dv-peaks thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+  .dv-peaks tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; margin-bottom: 8px; }
+  .dv-peaks tbody th { grid-column: 1 / -1; padding: 2px 2px 0; max-width: none; }
+  .dv-peaks td { padding: 4px 4px 5px; text-align: center; border-radius: 8px; font-size: 12.5px; white-space: normal; }
+  .dv-peaks td::before { content: attr(data-label); display: block; font-size: 10.5px; font-weight: 600; color: var(--fg2); }
+}
+.dv-peaks-host { margin-top: 14px; }
+/* Detailansicht: Karte „Betrieb“ */
+.dv-ops-card { margin-top: 14px; }
+.dv-ops-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 13.5px; }
+.dv-ops-list li { display: grid; grid-template-columns: minmax(9.5em, max-content) minmax(0, 1fr); gap: 10px; align-items: start; }
+.dv-ops-list .dv-ops { justify-self: start; }
+.dv-ops-detail { display: flex; flex-direction: column; color: var(--fg2); overflow-wrap: anywhere; }
+@media (max-width: 560px) { .dv-ops-list li { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+
+/* --- Eine Bildschirmseite: Kachel-Raster (views/dashtiles.js, dashlayout.js) ----------------------------
+   Die Übersicht und die Display-Seite scrollen nicht: das Raster füllt die Fläche, Spalten/Zeilen und der
+   Maßstab (--dv-scale) kommen aus dashlayout.js. Alles in den Kacheln ist in em gestaltet. Unter 560 px Breite
+   (Handy) werden die Kacheln gestapelt und die Fläche scrollt. */
+
+.dv-onepage .toolbar { min-height: 0; padding: 14px 20px 8px 28px; align-items: center; }
+.dv-onepage .tb-title { font-size: 26px; }
+.dv-onepage .tb-sub { font-size: 13px; min-height: 0; }
+.dv-board-host { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 0 16px 14px 20px; }
+.dv-notes { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.dv-notes:empty { display: none; }
+.dv-notes .view-note, .dv-notes .card { margin: 0; }
+.dv-hint { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--fg2); padding: 6px 12px; border-radius: 14px; background: var(--tonal); }
+.dv-hint .icon { width: 18px; height: 18px; fill: var(--fg2); }
+.dv-hint span { flex: 1 1 260px; }
+
+.dv-board {
+  --dv-gap: 10px;
+  flex: 1; min-height: 0; min-width: 0;
+  /* Bezugsrahmen für absolut positionierte Hilfstexte (.sr-only): sonst ragen sie beim Scrollen der
+     gestapelten Ansicht über die Seite hinaus und die Seite selbst wird scrollbar (leere Fläche unten) */
+  position: relative;
+  display: flex; flex-direction: column; gap: var(--dv-gap);
+  font-size: calc(16px * var(--dv-scale, 1));
+  line-height: 1.2;
+  overflow: hidden;
+}
+.dv-board-servers, .dv-board-boxes { display: grid; gap: var(--dv-gap); min-height: 0; }
+.dv-board-servers {
+  flex: var(--dv-sw, 1) 1 0;
+  grid-template-columns: repeat(var(--dv-scols, 1), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--dv-srows, 1), minmax(0, 1fr));
+}
+/* Boxen: so hoch wie nötig (aus dashlayout.js), den Rest bekommen die Server */
+.dv-board-boxes {
+  flex: 0 0 auto;
+  height: var(--dv-bh, auto);
+  grid-template-columns: repeat(var(--dv-bcols, 1), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--dv-brows, 1), minmax(0, 1fr));
+}
+.dv-board-empty { margin: auto; color: var(--fg2); font-size: 1.1em; }
+.dv-board.stack { overflow-y: auto; font-size: 15px; }
+.dv-board.stack .dv-board-servers, .dv-board.stack .dv-board-boxes { flex: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+.dv-board.stack .dv-tile { container-type: inline-size; }
+.dv-board.stack .dv-in { height: auto; }
+
+/* Kachel */
+/* Die Kachel ist der Container (Größenabfragen); gestaltet wird der innere Block .dv-in */
+.dv-tile {
+  container-type: size;
+  container-name: dvtile;
+  min-width: 0; min-height: 0;
+  overflow: hidden;
+  background: var(--card);
+  border-radius: 1.1em;
+  padding: 0.75em 0.9em;
+}
+.dv-in { height: 100%; min-height: 0; display: grid; gap: 0.5em; align-content: start; }
+.dv-tile.offline { opacity: 0.78; }
+.dv-t-head { display: flex; align-items: center; gap: 0.5em; min-width: 0; color: var(--fg); text-decoration: none; }
+.dv-t-head .status-dot { margin: 0; width: 0.62em; height: 0.62em; }
+.dv-t-name { margin: 0; font-size: 1.2em; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; letter-spacing: -0.01em; }
+.dv-t-state.off { color: var(--danger); }
+.dv-t-state { margin-left: auto; font-size: 0.78em; color: var(--fg2); white-space: nowrap; flex: none; font-variant-numeric: tabular-nums; }
+.dv-t-link { border-radius: 0.6em; margin: -0.2em -0.35em; padding: 0.2em 0.35em; }
+.dv-t-link:hover { background: var(--hover); }
+.dv-t-link:focus-visible { outline: 2px solid var(--control); outline-offset: 0; }
+.dv-t-go { width: 1.1em; height: 1.1em; fill: var(--fg2); flex: none; }
+.dv-t-sub { display: flex; align-items: center; gap: 0.45em; font-size: 0.76em; color: var(--fg2); min-width: 0; white-space: nowrap; overflow: hidden; }
+.dv-t-sub > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.dv-t-sub.stale { color: var(--warn); }
+.dv-chip { flex: none; padding: 0.05em 0.55em; border-radius: 0.8em; font-weight: 700; }
+.dv-chip.warn { background: rgba(242, 153, 0, 0.18); color: var(--warn); }
+.dv-chip.bad { background: rgba(229, 53, 59, 0.15); color: var(--danger); }
+.dv-t-empty { display: flex; gap: 0.5em; align-items: flex-start; font-size: 0.85em; color: var(--fg2); padding: 0.5em 0.6em; border-radius: 0.7em; background: var(--tonal); }
+.dv-t-empty .icon { width: 1.2em; height: 1.2em; fill: var(--fg2); }
+.dv-tile .stale { opacity: 0.62; }
+
+/* Kennzahlen: CPU, RAM, Load, Netz */
+.dv-t-gauges { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.85fr) minmax(0, 1.3fr); gap: 0.55em; }
+/* mit Platten-Anzeige (Belegung des vollsten lokalen Dateisystems): fünf Spalten; „minimal“ lässt sie weg */
+.dv-t-gauges.has-disk { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.85fr) minmax(0, 1fr) minmax(0, 1.3fr); }
+.dv-board.lvl-minimal .dv-g-disk { display: none; }
+.dv-board.lvl-minimal .dv-t-gauges.has-disk { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.85fr) minmax(0, 1.3fr); }
+.dv-g { display: flex; flex-direction: column; min-width: 0; gap: 0.1em; }
+.dv-g-l { font-size: 0.72em; font-weight: 700; color: var(--fg2); text-transform: uppercase; letter-spacing: 0.04em; }
+.dv-g-v { font-size: 1.55em; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; white-space: nowrap; }
+.dv-g-u { font-size: 0.62em; margin-left: 0.12em; }
+.dv-g.lvl-warn .dv-g-v { color: var(--warn); }
+.dv-g.lvl-bad .dv-g-v { color: var(--danger); }
+.dv-g-net-v { display: flex; flex-direction: column; font-size: 0.8em; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; line-height: 1.3; overflow: hidden; }
+.dv-g-net-v span { overflow: hidden; text-overflow: ellipsis; }
+
+.dv-bar { display: block; height: 0.32em; border-radius: 0.2em; background: var(--tonal); overflow: hidden; margin-top: 0.15em; }
+.dv-bar-fill { display: block; height: 100%; border-radius: inherit; background: var(--control); }
+.dv-bar.lvl-warn .dv-bar-fill { background: var(--warn); }
+.dv-bar.lvl-bad .dv-bar-fill { background: var(--danger); }
+.dv-bar.lvl-none .dv-bar-fill { background: var(--fg2); }
+
+/* Dateisysteme */
+.dv-t-fs { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3em; }
+.dv-t-fs li { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr) 2.9em; align-items: center; gap: 0.5em; font-size: 0.85em; }
+.dv-t-fs .dv-bar { margin: 0; height: 0.45em; }
+.dv-fs-m { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.dv-fs-v { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.dv-t-fs li.lvl-warn .dv-fs-v { color: var(--warn); }
+.dv-t-fs li.lvl-bad .dv-fs-v { color: var(--danger); }
+
+/* Höchstwerte (klein) */
+.dv-t-peaks { width: 100%; border-collapse: separate; border-spacing: 0.18em 0.12em; font-size: 0.78em; font-variant-numeric: tabular-nums; table-layout: fixed; margin: -0.12em -0.18em; width: calc(100% + 0.36em); }
+.dv-t-peaks th, .dv-t-peaks td { padding: 0.18em 0.3em; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dv-t-peaks thead th { color: var(--fg2); font-weight: 600; font-size: 0.92em; padding-top: 0; padding-bottom: 0; }
+.dv-t-peaks tbody th { text-align: left; color: var(--fg2); font-weight: 700; width: 3.4em; }
+.dv-t-peaks td { background: var(--tonal); border-radius: 0.45em; }
+.dv-t-peaks td.none { color: var(--fg2); }
+.dv-t-peaks td.lvl-warn { background: rgba(242, 153, 0, 0.22); font-weight: 700; }
+.dv-t-peaks td.lvl-bad { background: rgba(229, 53, 59, 0.22); font-weight: 700; }
+
+/* 24-h-Kurve CPU */
+.dv-t-spark { display: grid; grid-template-rows: auto minmax(2.2em, 1fr); min-height: 3.4em; }
+.dv-spark-l { font-size: 0.72em; font-weight: 700; color: var(--fg2); }
+.dv-spark-s { font-weight: 500; }
+.dv-spark-svg { width: 100%; height: 100%; min-height: 2.2em; display: block; }
+.dv-spark-area { fill: var(--dv-line); fill-opacity: 0.16; }
+.dv-spark-line { stroke: var(--dv-line); stroke-width: 1.5; stroke-linejoin: round; }
+
+/* Betriebsdaten: Dienste, Webserver, PHP-FPM, Datenbanken, TLS, Updates, Neustart – direkt unter den Kennzahlen,
+   höchstens drei Zeilen; Warnungen stehen vorn (was nicht passt, sind unauffällige Werte) */
+.dv-t-services:empty { display: none; }
+.dv-t-services { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.3em; font-size: 0.74em; max-height: 5.1em; overflow: hidden; }
+.dv-ops { padding: 0.12em 0.55em; border-radius: 0.8em; background: var(--tonal); font-weight: 600; line-height: 1.25; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dv-ops.lvl-ok { color: var(--ok); }
+.dv-ops.lvl-warn { background: rgba(242, 153, 0, 0.2); color: var(--warn); font-weight: 700; }
+.dv-ops.lvl-bad { background: rgba(229, 53, 59, 0.18); color: var(--danger); font-weight: 700; }
+/* ausgefallener Dienst: rote Markierung der ganzen Kachel (auch aus der Ferne sichtbar) */
+.dv-srv.ops-bad { box-shadow: inset 0 0 0 0.16em var(--danger); }
+
+/* Server-Kachel: Spalte; die 24-h-Kurve nimmt den übrigen Platz (große Displays) */
+.dv-srv > .dv-in { display: flex; flex-direction: column; }
+.dv-srv > .dv-in > * { flex: none; }
+.dv-srv > .dv-in > .dv-t-spark { flex: 1 1 auto; max-height: 8em; }
+
+/* Breite Server-Kacheln: zweispaltig */
+@container dvtile (aspect-ratio >= 1.5) and (min-height: 14em) {
+  /* Zeilen: Kopf, Unterzeile, Kennzahlen, Betriebsdaten (leer = 0 hoch), Laufwerke | Höchstwerte, Kurve | Höchstwerte */
+  .dv-srv > .dv-in { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: auto auto auto auto auto minmax(0, 1fr); column-gap: 1em; }
+  .dv-srv > .dv-in > .dv-t-head, .dv-srv > .dv-in > .dv-t-sub, .dv-srv > .dv-in > .dv-t-gauges, .dv-srv > .dv-in > .dv-t-empty, .dv-srv > .dv-in > .dv-t-services { grid-column: 1 / -1; }
+  .dv-srv > .dv-in > .dv-t-services { grid-row: 4; }
+  .dv-srv > .dv-in > .dv-t-fs { grid-column: 1; grid-row: 5; }
+  .dv-srv > .dv-in > .dv-t-peaks { grid-column: 2; grid-row: 5 / span 2; align-self: start; }
+  .dv-srv > .dv-in > .dv-t-spark { grid-column: 1; grid-row: 6; }
+}
+/* niedrige Kacheln: Kurve und Tabelle weglassen statt abschneiden */
+/* (Höhen der Inhaltsbox, also ohne Innenabstand) */
+@container dvtile (max-height: 19.5em) { .dv-srv > .dv-in > .dv-t-spark { display: none; } }
+@container dvtile (max-height: 12.5em) { .dv-srv > .dv-in > .dv-t-peaks { display: none; } }
+@container dvtile (max-height: 7em) { .dv-srv > .dv-in > .dv-t-fs, .dv-srv > .dv-in > .dv-t-sub { display: none; } }
+/* zweispaltig ist der Inhalt niedriger: dort passt die Kurve schon ab 14,5em */
+@container dvtile (aspect-ratio >= 1.5) and (min-height: 14.5em) { .dv-srv > .dv-in > .dv-t-spark { display: grid; } }
+/* mit Zeile der Betriebsdaten (rund 3em mehr Inhalt): Kurve, Tabelle und Laufwerke entsprechend früher weglassen –
+   die Betriebsdaten (Warnungen) bleiben sichtbar */
+@container dvtile (max-height: 22.5em) { .dv-board.has-ops .dv-srv > .dv-in > .dv-t-spark { display: none; } }
+@container dvtile (max-height: 15.5em) { .dv-board.has-ops .dv-srv > .dv-in > .dv-t-peaks { display: none; } }
+@container dvtile (max-height: 10em) { .dv-board.has-ops .dv-srv > .dv-in > .dv-t-fs, .dv-board.has-ops .dv-srv > .dv-in > .dv-t-sub { display: none; } }
+@container dvtile (aspect-ratio >= 1.5) and (min-height: 17.5em) { .dv-board.has-ops .dv-srv > .dv-in > .dv-t-spark { display: grid; } }
+/* Platten-Anzeige in schmalen Kacheln: eine Zeile (rund 3,4em) mehr – Kurve, Tabelle und Laufwerke entsprechend früher
+   weglassen (nicht bei „minimal“: dort gibt es die Anzeige nicht) */
+@container dvtile (max-width: 23em) and (max-height: 22.9em) { .dv-board.has-disk:not(.lvl-minimal, .has-ops) .dv-srv > .dv-in > .dv-t-spark { display: none; } }
+@container dvtile (max-width: 23em) and (max-height: 15.9em) { .dv-board.has-disk:not(.lvl-minimal, .has-ops) .dv-srv > .dv-in > .dv-t-peaks { display: none; } }
+@container dvtile (max-width: 23em) and (max-height: 10.4em) { .dv-board.has-disk:not(.lvl-minimal, .has-ops) .dv-srv > .dv-in > .dv-t-fs, .dv-board.has-disk:not(.lvl-minimal, .has-ops) .dv-srv > .dv-in > .dv-t-sub { display: none; } }
+@container dvtile (max-width: 23em) and (max-height: 25.9em) { .dv-board.has-disk.has-ops:not(.lvl-minimal) .dv-srv > .dv-in > .dv-t-spark { display: none; } }
+@container dvtile (max-width: 23em) and (max-height: 18.9em) { .dv-board.has-disk.has-ops:not(.lvl-minimal) .dv-srv > .dv-in > .dv-t-peaks { display: none; } }
+@container dvtile (max-width: 23em) and (max-height: 13.4em) { .dv-board.has-disk.has-ops:not(.lvl-minimal) .dv-srv > .dv-in > .dv-t-fs, .dv-board.has-disk.has-ops:not(.lvl-minimal) .dv-srv > .dv-in > .dv-t-sub { display: none; } }
+@container dvtile (max-width: 26em) { .dv-t-extra { display: none; } }
+@container dvtile (max-width: 21em) { .dv-t-state.on { display: none; } }
+/* schmal: Kennzahlen in zwei Zeilen (CPU, RAM, Load | Platte, Netz) statt fünf enger Spalten */
+@container dvtile (max-width: 23em) {
+  .dv-t-gauges.has-disk { grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 0.45em; }
+  .dv-t-gauges.has-disk > .dv-g { grid-column: span 2; }
+  .dv-t-gauges.has-disk > .dv-g-disk { grid-column: span 2; }
+  .dv-t-gauges.has-disk > .dv-g-net { grid-column: span 4; }
+  .dv-board.lvl-minimal .dv-t-gauges.has-disk { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.85fr) minmax(0, 1.3fr); }
+  .dv-board.lvl-minimal .dv-t-gauges.has-disk > .dv-g, .dv-board.lvl-minimal .dv-t-gauges.has-disk > .dv-g-net { grid-column: auto; }
+}
+@container dvtile (max-width: 17em) {
+  .dv-t-gauges { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dv-t-gauges.has-disk { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dv-t-gauges.has-disk > .dv-g, .dv-t-gauges.has-disk > .dv-g-disk { grid-column: auto; }
+  .dv-t-gauges.has-disk > .dv-g-net { grid-column: 1 / -1; }
+  .dv-board.lvl-minimal .dv-t-gauges.has-disk { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Storage Box: breite Kachel (nebeneinander: Belegung | Höchstwerte | Zuwachs) */
+.dv-box > .dv-in { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.35fr) minmax(0, 0.8fr); column-gap: 1.1em; align-items: center; align-content: center; }
+.dv-b-main { display: grid; gap: 0.35em; min-width: 0; }
+.dv-rename { width: 1.9em; height: 1.9em; min-width: 0; padding: 0; flex: none; margin: -0.3em 0; }
+.dv-rename .icon { width: 1.05em; height: 1.05em; fill: var(--fg2); }
+.dv-b-link { display: flex; align-items: center; gap: 0.5em; min-width: 0; color: inherit; text-decoration: none; }
+.dv-b-usage { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: 0.6em; }
+.dv-b-pct { font-size: 1.7em; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.05; }
+.dv-b-usage.lvl-warn .dv-b-pct { color: var(--warn); }
+.dv-b-usage.lvl-bad .dv-b-pct { color: var(--danger); }
+.dv-b-abs { font-size: 0.8em; color: var(--fg2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.dv-bar-big { grid-column: 1 / -1; height: 0.5em; }
+.dv-b-peaks { align-self: center; }
+.dv-b-facts { margin: 0; display: grid; gap: 0.35em; align-self: center; min-width: 0; }
+.dv-b-facts > div { display: flex; flex-direction: column; min-width: 0; }
+.dv-b-facts dt { font-size: 0.72em; font-weight: 700; color: var(--fg2); text-transform: uppercase; letter-spacing: 0.04em; }
+.dv-b-facts dd { margin: 0; font-size: 0.95em; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.dv-b-facts dd.lvl-bad { color: var(--danger); }
+/* schmale Box-Kacheln: Belegung oben, Höchstwerte und Zuwachs darunter */
+@container dvtile (aspect-ratio <= 3) {
+  .dv-box > .dv-in { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); row-gap: 0.45em; align-content: center; }
+  .dv-box > .dv-in > .dv-b-main { grid-column: 1 / -1; }
+  .dv-b-facts { grid-auto-flow: column; }
+}
+@container dvtile (max-height: 4.6em) {
+  .dv-box > .dv-in { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); }
+  .dv-box > .dv-in > .dv-b-peaks { display: none; }
+}
+@container dvtile (max-width: 36em) { .dv-box .dv-t-state { display: none; } }
+/* Handy (gestapelt): Box-Kachel untereinander – Belegung, Höchstwerte, Zuwachs nebeneinander in einer Zeile */
+@container dvtile (max-width: 34em) {
+  .dv-board.stack .dv-box > .dv-in { grid-template-columns: minmax(0, 1fr); row-gap: 0.7em; }
+  .dv-board.stack .dv-box > .dv-in > .dv-b-main { grid-column: auto; }
+  .dv-board.stack .dv-b-facts { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+}
+
+/* --- Anordnen der Server-Kacheln (views/dashboard.js, dashtiles.js) ----------------------------------
+   Leiste über dem Raster; jede Server-Kachel bekommt eine halbtransparente Ebene mit Griff (Ziehen, Pfeiltasten)
+   und „nach vorn“/„nach hinten“. Größe und Detailstufe der Kacheln bleiben wie ohne Anordnen. */
+.dv-arrange { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; padding: 8px 10px 8px 14px; border-radius: 16px; background: var(--sel-bg); color: var(--fg); font-size: 13px; }
+.dv-arrange > .icon { width: 22px; height: 22px; fill: var(--control); flex: none; }
+.dv-arrange-text { flex: 1 1 320px; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.dv-arrange-text strong { font-size: 14px; }
+.dv-arrange-text > span { color: var(--fg2); }
+.dv-arrange-status { flex-basis: 100%; color: var(--fg) !important; font-weight: 600; }
+.dv-arrange-status:empty { display: none; }
+.dv-arrange-status.bad { color: var(--danger) !important; }
+.dv-arrange-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+.dv-arrange-actions .icon { width: 18px; height: 18px; }
+@media (prefers-color-scheme: dark) { .dv-arrange { background: rgba(62, 145, 255, 0.16); } }
+/* Handy: Leiste knapp halten (die Kacheln scrollen darunter) */
+@media (max-width: 560px) {
+  .dv-arrange { padding: 8px 10px; gap: 6px; }
+  .dv-arrange > .icon, .dv-arrange-text > span:not(.dv-arrange-status) { display: none; }
+  .dv-arrange-text { flex-basis: auto; }
+  .dv-arrange-actions { margin-left: 0; }
+}
+
+.dv-board.arranging .dv-board-boxes { opacity: 0.45; }
+.dv-srv.arr { position: relative; cursor: grab; box-shadow: inset 0 0 0 2px var(--control); }
+.dv-srv.arr.dragging { opacity: 0.35; }
+.dv-arr {
+  position: absolute; inset: 0; z-index: 1;
+  display: flex; align-items: center; justify-content: center; gap: max(6px, 0.6em);
+  background: color-mix(in srgb, var(--card) 58%, transparent);
+  border-radius: inherit;
+}
+.dv-arr-btn { width: max(40px, 2.6em); height: max(40px, 2.6em); background: var(--card); box-shadow: var(--shadow); }
+.dv-arr-btn .icon { width: max(22px, 1.4em); height: max(22px, 1.4em); fill: var(--fg); }
+.dv-arr-btn:hover { background: var(--card); filter: brightness(0.95); }
+.dv-arr-btn:disabled { opacity: 0.3; box-shadow: none; }
+.dv-arr-btn:focus-visible, .dv-arr-handle:focus-visible { outline: 3px solid var(--control); outline-offset: 2px; }
+.dv-arr-handle {
+  display: inline-flex; align-items: center; gap: 0.15em;
+  min-width: max(48px, 3em); height: max(44px, 2.8em); padding: 0 max(8px, 0.5em);
+  border-radius: max(22px, 1.4em); background: var(--control); color: #fff; cursor: grab;
+  font-size: max(15px, 1.1em); font-weight: 700; font-variant-numeric: tabular-nums; justify-content: center;
+}
+.dv-arr-handle .icon { width: 1.3em; height: 1.3em; fill: #fff; }
+.dv-srv.arr:active, .dv-srv.arr:active .dv-arr-handle { cursor: grabbing; }
+.dv-board.stack .dv-arr { justify-content: flex-end; padding-right: 12px; background: color-mix(in srgb, var(--card) 45%, transparent); }
+
+/* --- Display-Seite ohne Anmeldung (#/display/…): immer dunkel, Vollbild ------------------------------ */
+
+html.display-mode { color-scheme: dark; }
+html.display-mode body { background: #050505; color: #f5f5f5; }
+.display-root {
+  --bg: #050505; --gallery: #050505; --card: #141414; --card-elevated: #1f1f1f; --fg: #f5f5f5; --fg2: #a3a3a3;
+  --control: #4b9bff; --accent: #4b9bff; --divider: #2a2a2a; --tonal: #262626; --hover: rgba(255, 255, 255, 0.06);
+  --danger: #ff6b6b; --warn: #ffb020; --ok: #3ccf6a;
+  --dv-line: #4b9bff; --dv-grid: #2c2c2c; --dv-axis: #a0a0a0;
+  height: 100vh; height: 100dvh; background: var(--bg); color: var(--fg);
+}
+.dd-root { height: 100vh; height: 100dvh; display: flex; flex-direction: column; gap: 0.6vh; padding: 1.2vh 1.2vw; overflow: hidden; }
+.dd-head { flex: none; display: flex; align-items: center; gap: 1.2em; font-size: clamp(13px, min(1.7vh, 2.2vw), 30px); }
+.dd-title { display: flex; align-items: center; gap: 0.6em; font-weight: 700; font-size: 1.15em; min-width: 0; }
+.dd-title span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dd-logo { width: 1.6em; height: 1.6em; }
+.dd-status { flex: 1; min-width: 0; color: var(--fg2); display: flex; align-items: center; gap: 0.5em; white-space: nowrap; overflow: hidden; }
+.dd-dot { width: 0.6em; height: 0.6em; border-radius: 50%; flex: none; background: var(--ok); }
+.dd-dot.bad { background: var(--danger); }
+.dd-pager { flex: none; display: flex; align-items: center; gap: 0.45em; color: var(--fg2); font-variant-numeric: tabular-nums; }
+.dd-pages { margin-right: 0.2em; }
+.dd-pdot { width: 0.5em; height: 0.5em; border-radius: 50%; background: currentColor; opacity: 0.35; }
+.dd-pdot.on { opacity: 1; background: var(--accent, currentColor); }
+.dd-pbar { width: 3.5em; height: 0.25em; border-radius: 1em; background: rgba(127, 127, 127, 0.3); overflow: hidden; margin-left: 0.3em; }
+.dd-pbar > span { display: block; height: 100%; width: 100%; background: var(--fg2); transform-origin: left; animation: dd-pbar linear forwards; }
+@keyframes dd-pbar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .dd-pbar { display: none; } }
+.dd-err { color: var(--danger); overflow: hidden; text-overflow: ellipsis; }
+.dd-time { display: flex; align-items: baseline; gap: 0.7em; font-variant-numeric: tabular-nums; }
+.dd-date { color: var(--fg2); }
+.dd-clock { font-size: 1.7em; font-weight: 700; letter-spacing: 0.01em; }
+.dd-message { flex: none; display: flex; align-items: center; gap: 0.6em; padding: 0.5em 0.9em; border-radius: 0.8em; background: rgba(255, 107, 107, 0.15); color: #ffd6d6; font-size: clamp(13px, min(1.6vh, 2.1vw), 26px); }
+.dd-message .icon { fill: var(--danger); width: 1.3em; height: 1.3em; }
+.dd-board { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+/* Handy: Status in eigene Zeile unter Titel und Uhr (sonst nur „a…“) */
+@media (max-width: 560px) {
+  .dd-head { flex-wrap: wrap; row-gap: 0.15em; }
+  .dd-time { margin-left: auto; }
+  .dd-status { order: 3; flex-basis: 100%; }
+}
+.display-root .dv-board { --dv-gap: max(8px, 0.8vh); }
+.display-root .dv-tile.offline { opacity: 0.7; }
+
+/* --- Einstellungen → Dashboard-Displays (views/displays.js) ---------------------------------------- */
+.dd-list { list-style: none; margin: 0; padding: 4px 24px; }
+.dd-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--divider); }
+.dd-item:last-child { border-bottom: none; }
+.dd-item-text { flex: 1; min-width: 0; }
+.dd-item-name { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-weight: 600; overflow-wrap: anywhere; }
+.dd-item-name .badge { margin: 0; }
+.dd-item-sub { font-size: 13px; color: var(--fg2); margin-top: 3px; }
+.dd-item.revoked .dd-item-name { color: var(--fg2); }
+.dd-created .field-input { margin-top: 12px; }
+.dd-created a.btn { text-decoration: none; }
+
+/* Betriebsdetails (Dialog): Zertifikate, Updates, Units, HTTP-Fehler – nur Anzeige und Befehle zum Kopieren */
+.dv-ops-link { cursor: pointer; }
+.dv-ops-go { all: unset; cursor: pointer; }
+.dv-ops-link:hover { filter: brightness(0.94); }
+.dv-ops-link:focus-within, button.dv-ops-link:focus-visible { outline: 2px solid var(--control); outline-offset: 1px; }
+button.dv-ops-link { border: none; font: inherit; font-weight: 600; justify-self: start; }
+.dlg.opsd-dlg { width: min(1100px, 100%); max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); display: flex; flex-direction: column; }
+.opsd-dlg .dlg-content { min-height: 0; overflow: auto; }
+.opsd-tabs { flex-wrap: wrap; position: relative; }
+.opsd-meta .card-note { margin: 0 0 8px; }
+.opsd-warn { color: var(--warn); }
+.opsd-scroll { overflow-x: auto; }
+.opsd-scroll + .opsd-scroll { margin-top: 1.1em; }
+.opsd-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.opsd-table th { text-align: left; font-weight: 600; color: var(--fg2); padding: 6px 8px; border-bottom: 1px solid rgba(127, 127, 127, 0.25); white-space: nowrap; }
+.opsd-table td { padding: 6px 8px; vertical-align: top; border-bottom: 1px solid rgba(127, 127, 127, 0.15); }
+.opsd-table td.lvl-bad { color: var(--danger); }
+.opsd-table td.lvl-warn { color: var(--warn); }
+.opsd-table td.lvl-ok { color: var(--ok); }
+.opsd-table tr.opsd-ignored td { color: var(--fg2); }
+.opsd-wrap { overflow-wrap: anywhere; min-width: 8em; }
+.opsd-path { display: block; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; color: var(--fg2); overflow-wrap: anywhere; }
+.opsd-table td.opsd-path { display: table-cell; }
+.opsd-msg { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+.opsd-tag { display: inline-block; margin-top: 2px; padding: 0 6px; border-radius: 8px; background: var(--tonal); font-size: 11px; color: var(--fg2); }
+.opsd-uses { list-style: none; margin: 0; padding: 0; }
+.opsd-uses li.on { font-weight: 700; color: var(--fg); }
+.opsd-uses li.off { color: var(--fg2); }
+.opsd-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; font-size: 13px; }
+.opsd-search { max-width: 260px; }
+.opsd-select { max-width: 240px; }
+.opsd-sec { margin-top: 14px; }
+.opsd-sec h3 { font-size: 15px; margin: 0 0 6px; }
+.opsd-block { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; padding: 8px 12px; border-radius: 12px; background: rgba(229, 53, 59, 0.12); color: var(--danger); font-size: 13.5px; }
+.opsd-block .icon { width: 18px; height: 18px; flex: none; fill: currentColor; }
+.opsd-cmd { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; margin-top: 6px; }
+.opsd-pre { width: 100%; box-sizing: border-box; margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--tonal); overflow-x: auto; font-size: 12.5px; line-height: 1.5; }
+.opsd-kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(14em, 1fr)); gap: 4px 16px; margin: 0 0 6px; font-size: 13px; }
+.opsd-kv dt { color: var(--fg2); }
+.opsd-kv dd { margin: 0; overflow-wrap: anywhere; }
+.opsd-kv dd.lvl-bad { color: var(--danger); }
+/* Datenbank-Last und Verursacher */
+.opsd-inst { padding-top: 12px; border-top: 1px solid rgba(127, 127, 127, 0.2); }
+.opsd-inst h3 small { font-weight: 500; color: var(--fg2); }
+.opsd-inst h4 { font-size: 14px; margin: 10px 0 4px; }
+.opsd-hint { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; padding: 8px 12px; border-radius: 12px; background: var(--tonal); font-size: 13px; }
+.opsd-hint.warn { background: rgba(240, 160, 0, 0.14); color: var(--warn); }
+.opsd-hint .icon { width: 18px; height: 18px; flex: none; fill: currentColor; }
+.opsd-qs { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.opsd-q { padding: 8px 10px; border-radius: 10px; background: var(--tonal); min-width: 0; }
+.opsd-sql { display: block; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-wrap; }
+.opsd-qmeta { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 4px; font-size: 12px; color: var(--fg2); font-variant-numeric: tabular-nums; }
+.opsd-tag.opsd-now { margin: 0; background: rgba(240, 160, 0, 0.18); color: var(--warn); font-weight: 600; }
+.opsd-load td.opsd-num, .opsd-load th:not(:first-child) { text-align: right; white-space: nowrap; }
+.opsd-load td:first-child { width: 100%; }
+.opsd-sub { display: block; color: var(--fg2); font-size: 12px; font-weight: 400; overflow-wrap: anywhere; }
+.opsd-bar { display: block; width: 4.5em; height: 4px; margin: 3px 0 0 auto; border-radius: 2px; background: rgba(127, 127, 127, 0.2); overflow: hidden; }
+.opsd-bar i { display: block; height: 100%; background: var(--control); }
+.opsd-bar.hi i { background: var(--warn); }
+.opsd-hours { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.opsd-hours li { display: flex; gap: 12px; padding: 5px 0; border-bottom: 1px solid rgba(127, 127, 127, 0.15); overflow-wrap: anywhere; min-width: 0; }
+.opsd-hour { flex: none; width: 6.5em; color: var(--fg2); font-variant-numeric: tabular-nums; }
+@media (max-width: 520px) {
+  .opsd-load td, .opsd-load th { padding: 6px 4px; }
+  .opsd-load td:first-child, .opsd-load th:first-child { padding-left: 0; }
+}
+/* Dienste, Software, HTTP-Statistik, Verfügbarkeit */
+.opsd-h { font-size: 15px; margin: 0 0 6px; }
+.opsd-h.lvl-bad { color: var(--danger); }
+.opsd-h-sub, .opsd-sec h3 .opsd-h-sub, .opsd-swblock h4 .opsd-h-sub { font-weight: 400; color: var(--fg2); font-size: 13px; }
+.opsd-subtabs { flex-wrap: wrap; margin: 4px 0 0; }
+.opsd-subtabs .seg-btn { height: 30px; padding: 0 12px; font-size: 13px; }
+.opsd-rt td.opsd-num, .opsd-rt th:nth-child(n+3) { white-space: nowrap; }
+.opsd-table td.opsd-num { text-align: right; }
+.opsd-tag.opsd-on { background: rgba(46, 157, 79, 0.15); color: var(--ok); }
+.opsd-swblock { padding: 8px 0; border-bottom: 1px solid rgba(127, 127, 127, 0.15); min-width: 0; }
+.opsd-swblock h4 { font-size: 14px; margin: 0 0 4px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.opsd-swblock h4 .opsd-tag { margin: 0; }
+.opsd-chips { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.opsd-chips li { padding: 1px 8px; border-radius: 10px; background: var(--tonal); font-size: 12.5px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.opsd-chips-text li { font-family: inherit; }
+.opsd-only { margin: 4px 0 0; font-size: 12.5px; overflow-wrap: anywhere; }
+.opsd-only span { color: var(--fg2); }
+.opsd-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5em, 1fr)); gap: 8px; margin: 4px 0 10px; }
+.opsd-stat { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--tonal); min-width: 0; }
+.opsd-stat-l { font-size: 12px; color: var(--fg2); }
+.opsd-stat strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+.opsd-stat small { font-size: 12px; color: var(--fg2); overflow-wrap: anywhere; }
+.opsd-stat.lvl-ok strong { color: var(--ok); }
+.opsd-stat.lvl-warn strong { color: var(--warn); }
+.opsd-stat.lvl-bad strong { color: var(--danger); }
+.opsd-bars { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(9em, max-content) minmax(3em, 1fr) max-content; gap: 3px 10px; align-items: center; font-size: 13px; }
+.opsd-bars li { display: contents; }
+.opsd-bars-l { overflow-wrap: anywhere; }
+.opsd-bars-b { height: 8px; border-radius: 4px; background: rgba(127, 127, 127, 0.15); overflow: hidden; }
+.opsd-bars-b i { display: block; height: 100%; background: var(--fg2); opacity: 0.55; }
+.opsd-bars li.lvl-ok .opsd-bars-b i { background: var(--ok); opacity: 1; }
+.opsd-bars li.lvl-warn .opsd-bars-b i { background: var(--warn); opacity: 1; }
+.opsd-bars li.lvl-bad .opsd-bars-b i { background: var(--danger); opacity: 1; }
+.opsd-bars li.lvl-bad .opsd-bars-v { color: var(--danger); }
+.opsd-bars-v { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.opsd-bars-v small { color: var(--fg2); }
+.opsd-hist { display: flex; align-items: flex-end; gap: 2px; height: 72px; padding: 4px 0; border-bottom: 1px solid rgba(127, 127, 127, 0.25); }
+.opsd-hist-c { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; }
+.opsd-hist-c i { display: block; width: 100%; }
+.opsd-hist-c i.ok, .opsd-legend .ok::before { background: rgba(127, 127, 127, 0.45); }
+.opsd-hist-c i.e4, .opsd-legend .e4::before { background: var(--warn); }
+.opsd-hist-c i.e5, .opsd-legend .e5::before { background: var(--danger); }
+.opsd-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0 0; font-size: 12px; color: var(--fg2); }
+.opsd-legend span::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 2px; vertical-align: -1px; }
+.opsd-legend span:last-child { margin-left: auto; }
+.opsd-legend span:last-child::before { display: none; }
+.opsd-last { margin: 0; font-size: 13.5px; overflow-wrap: anywhere; }
+.opsd-last.lvl-bad strong { color: var(--danger); }
+.opsd-kv dd.lvl-ok { color: var(--ok); }
+.opsd-kv dd.lvl-warn { color: var(--warn); }
+.opsd-hosts td:last-child { white-space: nowrap; }
+.opsd-apps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; }
+.opsd-apps li { min-width: 0; overflow-wrap: anywhere; }
+.opsd-exts { margin: 2px 0 0 0; }
+.opsd-exts summary { cursor: pointer; font-size: 12.5px; color: var(--fg2); }
+.opsd-exts .opsd-chips { margin-top: 3px; }
+.opsd-table tr.opsd-group th { padding-top: 12px; font-size: 13px; color: var(--fg); border-bottom: 1px solid rgba(127, 127, 127, 0.25); white-space: normal; }
+@media (max-width: 600px) {
+  /* viele Reiter: auf dem Telefon waagerecht wischen statt mehrere Zeilen */
+  .opsd-tabs { display: flex; flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .opsd-tabs .seg-btn { flex: none; padding: 0 12px; }
+  .opsd-bars { grid-template-columns: minmax(7.5em, max-content) minmax(2em, 1fr) max-content; gap: 3px 8px; }
+  .opsd-stat strong { font-size: 18px; }
+  .opsd-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* CPU/RAM/Load einer Server-Kachel öffnen die Verursacher */
+button.dv-g { all: unset; display: flex; flex-direction: column; min-width: 0; gap: 0.1em; cursor: pointer; border-radius: 0.4em; }
+button.dv-g:hover { background: rgba(127, 127, 127, 0.08); }
+button.dv-g:focus-visible { outline: 2px solid var(--control); outline-offset: 2px; }
+
+/* Smartphone: Tabellen der Betriebsdetails nicht seitlich abschneiden – ab 4 Spalten je Zeile als Block mit Spaltennamen */
+@media (max-width: 560px) {
+  .opsd-table { font-size: 12.5px; }
+  .opsd-table th, .opsd-table td { padding: 6px 5px; }
+  .opsd-table th { white-space: normal; }
+  .opsd-table.opsd-stack thead { display: none; }
+  .opsd-table.opsd-stack, .opsd-table.opsd-stack tbody, .opsd-table.opsd-stack tr { display: block; width: auto; }
+  .opsd-table.opsd-stack tr { padding: 6px 0; border-bottom: 1px solid rgba(127, 127, 127, 0.2); }
+  .opsd-table.opsd-stack tr.opsd-group th { display: block; border-bottom: 0; padding: 10px 0 2px; }
+  .opsd-table.opsd-stack td { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr); column-gap: 10px; padding: 2px 0; border: 0; text-align: left; overflow-wrap: anywhere; }
+  .opsd-table.opsd-stack td.opsd-num { text-align: left; }
+  .opsd-table.opsd-stack td::before { content: attr(data-label); color: var(--fg2); font-weight: 400; }
+  .opsd-table.opsd-stack td:not([data-label])::before { content: none; }
+  .opsd-table.opsd-stack td:not([data-label]) { display: block; }
+}
+
+/* Einstellungen → Dashboard-Displays: Auswahl und Rotation */
+.dd-group { border: 0; margin: 12px 0 0; padding: 0; min-width: 0; }
+.dd-group > legend { font-weight: 600; font-size: 14px; padding: 0; display: flex; align-items: center; gap: 4px; }
+.dd-group > legend .btn { margin-left: 4px; }
+.dd-group .check-row { margin-top: 6px; }
+.dd-indent { margin-left: 28px; }
+.dd-pick { margin: 4px 0 0 28px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 0 16px; }
+.dd-pick > .dd-group { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); column-gap: 16px; }
+.dd-pick > .dd-group > legend { grid-column: 1 / -1; margin-bottom: 2px; }
+.dd-rot { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 12px; }
+.dd-rot > .field { flex: 1 1 220px; min-width: 0; }
+.dd-num { max-width: 10em; }
+.dd-summary { margin-top: 4px; }
+.dd-item-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.dd-item.dd-editing { display: block; padding: 12px 0; }
+.dd-item.dd-editing > .card { box-shadow: none; margin: 0; padding: 0; background: transparent; }
+@media (max-width: 560px) {
+  .dd-item { flex-wrap: wrap; }
+  .dd-item-actions { width: 100%; justify-content: flex-start; }
+  .dd-pick { margin-left: 0; }
+}

@@ -1,0 +1,125 @@
+name: Client (Tests)
+
+# Nur Prüfungen. Gebaut und verteilt werden Agent, Desktop- und Android-App von jeder Installation selbst
+# (deploy/bin/polder-build-clients); dieser Workflow veröffentlicht keine Programme.
+
+on:
+  push:
+    paths:
+      - "client/**"
+      - "deploy/agent/**"
+      - ".github/workflows/client.yml"
+  pull_request:
+    paths:
+      - "client/**"
+      - "deploy/agent/**"
+      - ".github/workflows/client.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: client-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache-dependency-path: client/go.sum
+      - name: gofmt
+        run: |
+          out=$(gofmt -l .)
+          if [ -n "$out" ]; then echo "Nicht formatiert:"; echo "$out"; exit 1; fi
+      - name: go vet (linux, windows, darwin)
+        run: |
+          go vet ./...
+          GOOS=windows go vet ./...
+          GOOS=darwin go vet ./...
+      - name: restic 0.18.1 (offizielles Release, SHA-256 geprüft; RealRestic-Tests brauchen ≥ 0.17)
+        env:
+          RESTIC_VERSION: "0.18.1"
+        working-directory: ${{ runner.temp }}
+        run: |
+          asset="restic_${RESTIC_VERSION}_linux_amd64.bz2"
+          base="https://github.com/restic/restic/releases/download/v${RESTIC_VERSION}"
+          curl -fsSLO --retry 3 "$base/$asset"
+          curl -fsSLO --retry 3 "$base/SHA256SUMS"
+          grep -E "[[:space:]]\*?${asset}\$" SHA256SUMS | sha256sum -c -
+          bunzip2 -c "$asset" > restic
+          sudo install -m 0755 restic /usr/local/bin/restic
+          restic version
+      - name: rest-server für Integrationstests
+        run: |
+          go install github.com/restic/rest-server/cmd/rest-server@v0.14.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: go test -race
+        run: go test -race -count=1 ./...
+      - name: Linux-Installer prüfen
+        working-directory: .
+        run: |
+          bash -n deploy/agent/install.sh
+          bash -n deploy/bin/polder-build-agent deploy/bin/polder-build-clients
+          shellcheck -e SC1111,SC1091 deploy/agent/install.sh deploy/bin/polder-build-agent deploy/bin/polder-build-clients
+
+  desktop-test:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LC_ALL: C.UTF-8
+    defaults:
+      run:
+        working-directory: client/desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+          cache-dependency-path: client/desktop/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Pakete für Wails (GTK, WebKit) und NSIS
+        working-directory: .
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgtk-3-dev libwebkit2gtk-4.1-dev pkg-config nsis
+      - name: gofmt
+        run: |
+          out=$(gofmt -l .)
+          if [ -n "$out" ]; then echo "Nicht formatiert:"; echo "$out"; exit 1; fi
+      - name: go vet (linux, windows, darwin ohne GUI)
+        run: |
+          go vet -tags webkit2_41 ./...
+          GOOS=windows go vet ./...
+          GOOS=darwin go vet ./internal/... ./devtools/...
+      - name: go test (Logik ohne GUI)
+        run: go test -race -count=1 ./internal/...
+      - name: JavaScript prüfen und testen
+        run: |
+          for f in frontend/js/*.js frontend/js/views/*.js tests/*.mjs; do node --input-type=module --check < "$f" || exit 1; done
+          node --test "tests/*.test.mjs"
+      - name: Installer-Skripte prüfen
+        run: |
+          bash -n installer/macos/build-pkg.sh installer/macos/build-local.sh installer/macos/uninstall.sh installer/macos/scripts/preinstall installer/macos/scripts/postinstall scripts/fetch-restic.sh
+          shellcheck installer/macos/build-pkg.sh installer/macos/build-local.sh installer/macos/uninstall.sh installer/macos/scripts/preinstall installer/macos/scripts/postinstall scripts/fetch-restic.sh
+      - name: NSIS-Skript übersetzen (Probelauf mit Platzhalterdateien)
+        run: |
+          mkdir -p "$RUNNER_TEMP/nsis"
+          for f in gui agent restic; do printf 'MZ' > "$RUNNER_TEMP/nsis/$f.exe"; done
+          cd installer/windows
+          makensis -V2 -DVERSION=0.0.0 -DVIVERSION=0.0.0.0 \
+            "-DGUI_EXE=$RUNNER_TEMP/nsis/gui.exe" "-DAGENT_EXE=$RUNNER_TEMP/nsis/agent.exe" "-DRESTIC_EXE=$RUNNER_TEMP/nsis/restic.exe" \
+            "-DOUTFILE=$RUNNER_TEMP/nsis/Polder-Setup.exe" polder.nsi
+      - name: Oberfläche bauen (Linux, nur Prüfung)
+        run: |
+          go install github.com/wailsapp/wails/v2/cmd/wails@v2.16.0
+          "$(go env GOPATH)/bin/wails" build -tags webkit2_41 -skipbindings -trimpath -ldflags "-s -w"
+

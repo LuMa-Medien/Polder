@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FileProvider (Authority "<Paketname>.share"): nur cacheDir/share/ (Fotos teilen) und cacheDir/files/ (Dateien öffnen/teilen) -->
+<paths>
+    <cache-path
+        name="share"
+        path="share/" />
+    <cache-path
+        name="files"
+        path="files/" />
+</paths>

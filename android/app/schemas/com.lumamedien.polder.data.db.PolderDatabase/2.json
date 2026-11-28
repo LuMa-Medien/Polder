@@ -1,0 +1,1008 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 2,
+    "identityHash": "9572f736685d1f3eb908613068c4623b",
+    "entities": [
+      {
+        "tableName": "cloud_media",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `sha256` TEXT NOT NULL, `media_type` TEXT NOT NULL, `mime_type` TEXT NOT NULL, `is_raw` INTEGER NOT NULL, `file_ext` TEXT, `size` INTEGER NOT NULL, `width` INTEGER, `height` INTEGER, `duration_ms` INTEGER, `taken_at` INTEGER NOT NULL, `taken_at_offset_min` INTEGER, `taken_at_source` TEXT, `local_sort_millis` INTEGER NOT NULL, `local_date_epoch_day` INTEGER NOT NULL, `pack_period` TEXT NOT NULL, `latitude` REAL, `longitude` REAL, `altitude` REAL, `description` TEXT, `is_favorite` INTEGER NOT NULL, `archived_at` INTEGER, `trashed_at` INTEGER, `purge_at` INTEGER, `backup_state` TEXT NOT NULL, `has_thumb` INTEGER NOT NULL, `has_large` INTEGER NOT NULL, `created_at` INTEGER, `updated_at` INTEGER, `category_key` TEXT NOT NULL, `category_label` TEXT NOT NULL, `hidden_in_timeline` INTEGER NOT NULL, `link_hidden` INTEGER NOT NULL, `raw_pair_id` TEXT, `raw_pair_jpeg_id` TEXT, `edited_original_id` TEXT, `local_thumb_path` TEXT, `local_trashed_uris` TEXT, `local_id` INTEGER, `local_uri` TEXT, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sha256",
+            "columnName": "sha256",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mediaType",
+            "columnName": "media_type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mimeType",
+            "columnName": "mime_type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isRaw",
+            "columnName": "is_raw",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fileExt",
+            "columnName": "file_ext",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "size",
+            "columnName": "size",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "width",
+            "columnName": "width",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "height",
+            "columnName": "height",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "durationMs",
+            "columnName": "duration_ms",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "takenAt",
+            "columnName": "taken_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "takenAtOffsetMin",
+            "columnName": "taken_at_offset_min",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "takenAtSource",
+            "columnName": "taken_at_source",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "localSortMillis",
+            "columnName": "local_sort_millis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "localDateEpochDay",
+            "columnName": "local_date_epoch_day",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "packPeriod",
+            "columnName": "pack_period",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "latitude",
+            "columnName": "latitude",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "longitude",
+            "columnName": "longitude",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "altitude",
+            "columnName": "altitude",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "description",
+            "columnName": "description",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isFavorite",
+            "columnName": "is_favorite",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "archivedAt",
+            "columnName": "archived_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "trashedAt",
+            "columnName": "trashed_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "purgeAt",
+            "columnName": "purge_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "backupState",
+            "columnName": "backup_state",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hasThumb",
+            "columnName": "has_thumb",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hasLarge",
+            "columnName": "has_large",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "categoryKey",
+            "columnName": "category_key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "categoryLabel",
+            "columnName": "category_label",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hiddenInTimeline",
+            "columnName": "hidden_in_timeline",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "linkHidden",
+            "columnName": "link_hidden",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rawPairId",
+            "columnName": "raw_pair_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "rawPairJpegId",
+            "columnName": "raw_pair_jpeg_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "editedOriginalId",
+            "columnName": "edited_original_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "localThumbPath",
+            "columnName": "local_thumb_path",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "localTrashedUris",
+            "columnName": "local_trashed_uris",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "localId",
+            "columnName": "local_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "localUri",
+            "columnName": "local_uri",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_cloud_media_sha256",
+            "unique": false,
+            "columnNames": [
+              "sha256"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_cloud_media_sha256` ON `${TABLE_NAME}` (`sha256`)"
+          },
+          {
+            "name": "index_cloud_media_hidden_in_timeline_local_sort_millis_id",
+            "unique": false,
+            "columnNames": [
+              "hidden_in_timeline",
+              "local_sort_millis",
+              "id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_cloud_media_hidden_in_timeline_local_sort_millis_id` ON `${TABLE_NAME}` (`hidden_in_timeline`, `local_sort_millis`, `id`)"
+          },
+          {
+            "name": "index_cloud_media_category_key_hidden_in_timeline_local_sort_millis_id",
+            "unique": false,
+            "columnNames": [
+              "category_key",
+              "hidden_in_timeline",
+              "local_sort_millis",
+              "id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_cloud_media_category_key_hidden_in_timeline_local_sort_millis_id` ON `${TABLE_NAME}` (`category_key`, `hidden_in_timeline`, `local_sort_millis`, `id`)"
+          },
+          {
+            "name": "index_cloud_media_pack_period",
+            "unique": false,
+            "columnNames": [
+              "pack_period"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_cloud_media_pack_period` ON `${TABLE_NAME}` (`pack_period`)"
+          },
+          {
+            "name": "index_cloud_media_trashed_at",
+            "unique": false,
+            "columnNames": [
+              "trashed_at"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_cloud_media_trashed_at` ON `${TABLE_NAME}` (`trashed_at`)"
+          }
+        ]
+      },
+      {
+        "tableName": "cloud_source",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `media_id` TEXT NOT NULL, `position` INTEGER NOT NULL, `origin` TEXT NOT NULL, `device_name` TEXT, `relative_path` TEXT, `bucket_display_name` TEXT, `owner_package_name` TEXT, `original_filename` TEXT, `takeout_path` TEXT, `takeout_album` TEXT, `takeout_device_folder` TEXT, `is_primary` INTEGER NOT NULL, `created_at` INTEGER, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mediaId",
+            "columnName": "media_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "position",
+            "columnName": "position",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "origin",
+            "columnName": "origin",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deviceName",
+            "columnName": "device_name",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "relativePath",
+            "columnName": "relative_path",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "bucketDisplayName",
+            "columnName": "bucket_display_name",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "ownerPackageName",
+            "columnName": "owner_package_name",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "originalFilename",
+            "columnName": "original_filename",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "takeoutPath",
+            "columnName": "takeout_path",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "takeoutAlbum",
+            "columnName": "takeout_album",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "takeoutDeviceFolder",
+            "columnName": "takeout_device_folder",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isPrimary",
+            "columnName": "is_primary",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_cloud_source_media_id",
+            "unique": false,
+            "columnNames": [
+              "media_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_cloud_source_media_id` ON `${TABLE_NAME}` (`media_id`)"
+          }
+        ]
+      },
+      {
+        "tableName": "album",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `origin` TEXT NOT NULL, `title` TEXT NOT NULL, `description` TEXT, `media_count` INTEGER NOT NULL, `cover_media_id` TEXT, `created_at` INTEGER, `updated_at` INTEGER, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "origin",
+            "columnName": "origin",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "description",
+            "columnName": "description",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "mediaCount",
+            "columnName": "media_count",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "coverMediaId",
+            "columnName": "cover_media_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "album_media",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`album_id` TEXT NOT NULL, `media_id` TEXT NOT NULL, PRIMARY KEY(`album_id`, `media_id`))",
+        "fields": [
+          {
+            "fieldPath": "albumId",
+            "columnName": "album_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mediaId",
+            "columnName": "media_id",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "album_id",
+            "media_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_album_media_media_id",
+            "unique": false,
+            "columnNames": [
+              "media_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_album_media_media_id` ON `${TABLE_NAME}` (`media_id`)"
+          }
+        ]
+      },
+      {
+        "tableName": "person",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `media_count` INTEGER NOT NULL, `cover_media_id` TEXT, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mediaCount",
+            "columnName": "media_count",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "coverMediaId",
+            "columnName": "cover_media_id",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "person_media",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`person_id` TEXT NOT NULL, `media_id` TEXT NOT NULL, PRIMARY KEY(`person_id`, `media_id`))",
+        "fields": [
+          {
+            "fieldPath": "personId",
+            "columnName": "person_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mediaId",
+            "columnName": "media_id",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "person_id",
+            "media_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_person_media_media_id",
+            "unique": false,
+            "columnNames": [
+              "media_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_person_media_media_id` ON `${TABLE_NAME}` (`media_id`)"
+          }
+        ]
+      },
+      {
+        "tableName": "media_link",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`media_id` TEXT NOT NULL, `kind` TEXT NOT NULL, `related_media_id` TEXT NOT NULL, `direction` TEXT NOT NULL, PRIMARY KEY(`media_id`, `kind`, `related_media_id`, `direction`))",
+        "fields": [
+          {
+            "fieldPath": "mediaId",
+            "columnName": "media_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "kind",
+            "columnName": "kind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "relatedMediaId",
+            "columnName": "related_media_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "direction",
+            "columnName": "direction",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "media_id",
+            "kind",
+            "related_media_id",
+            "direction"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_media_link_related_media_id",
+            "unique": false,
+            "columnNames": [
+              "related_media_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_media_link_related_media_id` ON `${TABLE_NAME}` (`related_media_id`)"
+          }
+        ]
+      },
+      {
+        "tableName": "local_media",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`mediastore_id` INTEGER NOT NULL, `volume_name` TEXT NOT NULL, `content_uri` TEXT NOT NULL, `media_type` TEXT NOT NULL, `relative_path` TEXT, `bucket_display_name` TEXT, `owner_package_name` TEXT, `display_name` TEXT NOT NULL, `mime_type` TEXT, `size` INTEGER NOT NULL, `date_taken` INTEGER, `date_added` INTEGER NOT NULL, `date_modified` INTEGER NOT NULL, `generation_modified` INTEGER NOT NULL, `width` INTEGER, `height` INTEGER, `orientation` INTEGER, `duration_ms` INTEGER, `is_favorite` INTEGER NOT NULL, `mediastore_favorite` INTEGER NOT NULL DEFAULT 0, `is_raw` INTEGER NOT NULL, `taken_at` INTEGER NOT NULL, `local_sort_millis` INTEGER NOT NULL, `local_date_epoch_day` INTEGER NOT NULL, `sha256` TEXT, `hashed_size` INTEGER, `hashed_date_modified` INTEGER, `content_length` INTEGER, `hashed_redacted` INTEGER NOT NULL DEFAULT 0, `cloud_media_id` TEXT, `trashed_cloud_id` TEXT, `backup_state` TEXT NOT NULL, `attempts` INTEGER NOT NULL, `next_attempt_at` INTEGER NOT NULL, `last_error` TEXT, `category_key` TEXT NOT NULL, `category_label` TEXT NOT NULL, `last_seen_scan` INTEGER NOT NULL, PRIMARY KEY(`mediastore_id`))",
+        "fields": [
+          {
+            "fieldPath": "mediastoreId",
+            "columnName": "mediastore_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "volumeName",
+            "columnName": "volume_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "contentUri",
+            "columnName": "content_uri",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mediaType",
+            "columnName": "media_type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "relativePath",
+            "columnName": "relative_path",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "bucketDisplayName",
+            "columnName": "bucket_display_name",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "ownerPackageName",
+            "columnName": "owner_package_name",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "displayName",
+            "columnName": "display_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mimeType",
+            "columnName": "mime_type",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "size",
+            "columnName": "size",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dateTaken",
+            "columnName": "date_taken",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "dateAdded",
+            "columnName": "date_added",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dateModified",
+            "columnName": "date_modified",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "generationModified",
+            "columnName": "generation_modified",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "width",
+            "columnName": "width",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "height",
+            "columnName": "height",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "orientation",
+            "columnName": "orientation",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "durationMs",
+            "columnName": "duration_ms",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "isFavorite",
+            "columnName": "is_favorite",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mediastoreFavorite",
+            "columnName": "mediastore_favorite",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "isRaw",
+            "columnName": "is_raw",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "takenAt",
+            "columnName": "taken_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "localSortMillis",
+            "columnName": "local_sort_millis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "localDateEpochDay",
+            "columnName": "local_date_epoch_day",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sha256",
+            "columnName": "sha256",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "hashedSize",
+            "columnName": "hashed_size",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "hashedDateModified",
+            "columnName": "hashed_date_modified",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "contentLength",
+            "columnName": "content_length",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "hashedRedacted",
+            "columnName": "hashed_redacted",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "cloudMediaId",
+            "columnName": "cloud_media_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "trashedCloudId",
+            "columnName": "trashed_cloud_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "backupState",
+            "columnName": "backup_state",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "attempts",
+            "columnName": "attempts",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nextAttemptAt",
+            "columnName": "next_attempt_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastError",
+            "columnName": "last_error",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "categoryKey",
+            "columnName": "category_key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "categoryLabel",
+            "columnName": "category_label",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastSeenScan",
+            "columnName": "last_seen_scan",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "mediastore_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_local_media_sha256",
+            "unique": false,
+            "columnNames": [
+              "sha256"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_local_media_sha256` ON `${TABLE_NAME}` (`sha256`)"
+          },
+          {
+            "name": "index_local_media_backup_state",
+            "unique": false,
+            "columnNames": [
+              "backup_state"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_local_media_backup_state` ON `${TABLE_NAME}` (`backup_state`)"
+          },
+          {
+            "name": "index_local_media_local_sort_millis",
+            "unique": false,
+            "columnNames": [
+              "local_sort_millis"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_local_media_local_sort_millis` ON `${TABLE_NAME}` (`local_sort_millis`)"
+          },
+          {
+            "name": "index_local_media_cloud_media_id_local_sort_millis",
+            "unique": false,
+            "columnNames": [
+              "cloud_media_id",
+              "local_sort_millis"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_local_media_cloud_media_id_local_sort_millis` ON `${TABLE_NAME}` (`cloud_media_id`, `local_sort_millis`)"
+          },
+          {
+            "name": "index_local_media_category_key_local_sort_millis",
+            "unique": false,
+            "columnNames": [
+              "category_key",
+              "local_sort_millis"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_local_media_category_key_local_sort_millis` ON `${TABLE_NAME}` (`category_key`, `local_sort_millis`)"
+          },
+          {
+            "name": "index_local_media_trashed_cloud_id",
+            "unique": false,
+            "columnNames": [
+              "trashed_cloud_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_local_media_trashed_cloud_id` ON `${TABLE_NAME}` (`trashed_cloud_id`)"
+          }
+        ]
+      },
+      {
+        "tableName": "source_rule",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `priority` INTEGER NOT NULL, `category_key` TEXT NOT NULL, `label` TEXT NOT NULL, `field` TEXT NOT NULL, `pattern` TEXT NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "priority",
+            "columnName": "priority",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "categoryKey",
+            "columnName": "category_key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "label",
+            "columnName": "label",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "field",
+            "columnName": "field",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pattern",
+            "columnName": "pattern",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "kv",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`kv_key` TEXT NOT NULL, `kv_value` TEXT NOT NULL, PRIMARY KEY(`kv_key`))",
+        "fields": [
+          {
+            "fieldPath": "key",
+            "columnName": "kv_key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "value",
+            "columnName": "kv_value",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "kv_key"
+          ]
+        }
+      },
+      {
+        "tableName": "restore_queue",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`media_id` TEXT NOT NULL, `state` TEXT NOT NULL, `last_error` TEXT, `added_at` INTEGER NOT NULL, PRIMARY KEY(`media_id`))",
+        "fields": [
+          {
+            "fieldPath": "mediaId",
+            "columnName": "media_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "state",
+            "columnName": "state",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastError",
+            "columnName": "last_error",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "addedAt",
+            "columnName": "added_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "media_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_restore_queue_state",
+            "unique": false,
+            "columnNames": [
+              "state"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_restore_queue_state` ON `${TABLE_NAME}` (`state`)"
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '9572f736685d1f3eb908613068c4623b')"
+    ]
+  }
+}

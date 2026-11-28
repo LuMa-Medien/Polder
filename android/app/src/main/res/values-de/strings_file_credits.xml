@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kennzeichnung „Urhebernennung erforderlich“ in Dateiliste, Raster und Einzelansicht -->
+<resources>
+    <string name="files_credit_filter">Nur mit Urhebernennung</string>
+    <string name="files_credit_filter_empty">Keine Dateien mit Urhebernennung</string>
+    <string name="files_credit_filter_empty_hint">In diesem Ordner verlangt keine Datei eine Urhebernennung (Unterordner werden nicht durchsucht).</string>
+    <string name="files_credit_filter_clear">Filter aufheben</string>
+    <string name="files_credit_required">Nennung: %1$s</string>
+    <string name="files_credit_required_plain">Nennung erforderlich</string>
+    <string name="files_credit_badge">Nennung</string>
+    <string name="files_credit_from">von %1$s</string>
+    <string name="files_credit_label_required">Veröffentlichung nur mit Urhebernennung: %1$s</string>
+    <string name="files_credit_label_required_plain">Veröffentlichung nur mit Urhebernennung</string>
+    <string name="files_credit_label_from">Von %1$s</string>
+    <string name="files_credit_uploaded_by">Hochgeladen von</string>
+    <string name="files_credit_copy">Credit kopieren</string>
+    <string name="files_credit_copied">Credit kopiert</string>
+    <string name="files_credit_open_profile">%1$s-Profil öffnen</string>
+</resources>

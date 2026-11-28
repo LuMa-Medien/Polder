@@ -1,0 +1,16 @@
+# Geplante Diagnose (polder-healthcheck): Rückgabewert = Anzahl der Fehler. Schlägt sie fehl,
+# startet polder-alert@ und schickt einen kritischen Alarm. Das deckt ab, was die Dienste selbst
+# nicht melden: veraltete Sicherung, hängende WAL-Archivierung, Mount-Optionen, Zertifikat,
+# nicht lesbarer Hauptschlüssel, ausgefallene Timer.
+[Unit]
+Description=Polder Diagnose (polder-healthcheck)
+After=postgresql.service
+OnFailure=polder-alert@%n.service
+
+[Service]
+Type=oneshot
+Environment=NO_COLOR=1
+ExecStart=/usr/local/sbin/polder-healthcheck
+TimeoutStartSec=10min
+Nice=10
+NoNewPrivileges=yes

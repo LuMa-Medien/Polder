@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Polder
+GenericName=Backups und Datei-Sync
+Comment=Oberfläche für den Polder-Agent (Backups, Wiederherstellung, Datei-Sync)
+Exec=polder
+Icon=polder
+Terminal=false
+Categories=Utility;Network;
+Keywords=Backup;Sync;Cloud;Polder;
+StartupWMClass=polder

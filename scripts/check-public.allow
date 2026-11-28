@@ -1,0 +1,21 @@
+# Bewusst zugelassene Funde von scripts/check-public.sh: Pfad-Regex<TAB>Treffer-Regex (je eine Zeile).
+# Nur Platzhalter und Versionsnummern – nie echte Adressen, Kennungen oder Schlüssel.
+# Beispieladresse aus der Doku-Konvention „1.2.3.4“ in Tests und Kommentaren
+.*	^1\.2\.3\.4$
+# Versionsnummern, die wie IPv4 aussehen
+^android/gradle/libs\.versions\.toml$	^[0-9.]+$
+^client/desktop/build/windows/wails\.exe\.manifest$	^[0-9.]+$
+^client/desktop/installer/windows/polder\.nsi$	^[0-9.]+$
+^client/internal/serverops/apps_test\.go$	^[0-9.]+$
+# SVG-Pfaddaten der Symbole
+(^|/)icons\.js$	^[0-9.]+$
+# Platzhalter-Adressen in Tests und Beispielen (keine echten Domains/Konten)
+(_test\.go|Test\.kt|Test\.php|\.test\.mjs)$	^[a-z]@[a-z]\.de$
+^docs/API\.md$	^a@b\.de$
+Test\.kt$	^max@evil\.com$
+.*	@u(123456|000000|555|777)(-sub[0-9]+)?\.your-storagebox\.de$
+.*	^(polder|x)@test\.iam\.gserviceaccount\.com$
+.*	^git@github\.com$
+.*	^statvfs@openssh\.com$
+# Hinweise zu Drittkomponenten (scripts/third-party-notices/generate.py): unveränderte Lizenztexte mit den Adressen der Urheber
+^(THIRD_PARTY_NOTICES\.txt|client/notices/[a-z]+\.txt|android/app/src/main/assets/THIRD_PARTY_NOTICES\.txt)$	^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$

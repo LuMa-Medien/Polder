@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Polder – Alarm-Verzögerung für polder-alert@<unit> (ExecCondition, läuft als root).
+# Jeder Fehlschlag wird sofort im Journal protokolliert (journalctl -u 'polder-alert@*').
+# Alarm (Push + Mail) nur, wenn die Störung nach POLDER_ALERT_DELAY Sekunden (Standard 900 = 15 min)
+# noch besteht oder die Unit in dieser Zeit POLDER_ALERT_REPEATS-mal (Standard 3) erneut scheitert:
+#   - Dauerdienste (Restart=…): nach der Wartezeit einmal neu starten; läuft er dann stabil → kein Alarm.
+#   - Einmal-Dienste per Timer: hat ein späterer Lauf geklappt → kein Alarm; sonst einmal wiederholen
+#     (pgBackRest nicht: eine Sicherung dauert zu lange und läuft ohnehin nach Plan erneut).
+# Rückgabe: 0 = Alarm senden, 1 = kein Alarm (systemd überspringt dann ExecStart, die Unit gilt nicht als fehlgeschlagen).
+set -uo pipefail
+
+# shellcheck source=../lib/polder-i18n.sh
+. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/polder-i18n.sh"
+
+UNIT=${1:?$(msg ag_usage)}
+DELAY=${POLDER_ALERT_DELAY:-900}
+REPEATS=${POLDER_ALERT_REPEATS:-3}
+POLL=20
+
+prop() { systemctl show -p "$1" --value "$UNIT" 2>/dev/null; }
+state() { prop ActiveState; }
+log() { echo "$UNIT: $*"; }
+
+restart_mode=$(prop Restart)
+type=$(prop Type)
+log "$(msg ag_log_1 "$(prop Result)" "$((DELAY / 60))")"
+
+# Wartezeit: zählt erneute Fehlschläge (Übergang nicht-failed → failed)
+failures=1
+last=failed
+waited=0
+while (( waited < DELAY )); do
+    sleep "$POLL"
+    waited=$((waited + POLL))
+    s=$(state)
+    if [[ $s == failed && $last != failed ]]; then
+        failures=$((failures + 1))
+        log "$(msg ag_log_8 "$failures")"
+    fi
+    last=$s
+    if (( failures >= REPEATS )); then
+        log "$(msg ag_log_2 "$failures" "$((waited / 60))")"
+        exit 0
+    fi
+done
+
+s=$(state)
+if [[ $restart_mode != no ]]; then
+    # Dauerdienst: OnFailure kommt erst nach erschöpftem Start-Limit, der Dienst startet nicht mehr selbst
+    if [[ $s == active ]]; then
+        log "$(msg ag_log_3)"
+        exit 1
+    fi
+    log "$(msg ag_log_4 "$((DELAY / 60))")"
+    systemctl reset-failed "$UNIT" 2>/dev/null
+    before=$(prop NRestarts)
+    systemctl start "$UNIT" 2>/dev/null
+    sleep 90
+    after=$(prop NRestarts)
+    if [[ $(state) == active ]] && (( ${after:-0} - ${before:-0} <= 1 )); then
+        log "$(msg ag_log_5)"
+        exit 1
+    fi
+    log "Neustart gescheitert – Alarm"
+    exit 0
+fi
+
+# Einmal-Dienst (Timer)
+if [[ $s != failed ]]; then
+    log "$(msg ag_log_6 "$s")"
+    exit 1
+fi
+if [[ $UNIT == polder-pgbackrest-* || $type != oneshot ]]; then
+    log "weiterhin fehlgeschlagen – Alarm"
+    exit 0
+fi
+log "weiterhin fehlgeschlagen – Wiederholung"
+if systemctl start "$UNIT" 2>/dev/null; then
+    log "$(msg ag_log_7)"
+    exit 1
+fi
+log "Wiederholung gescheitert – Alarm"
+exit 0

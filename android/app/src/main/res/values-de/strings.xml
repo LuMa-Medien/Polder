@@ -1,0 +1,777 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- app_name kommt aus build.gradle.kts (resValue je Build-Typ) -->
+
+    <!-- Allgemein -->
+    <string name="ok">OK</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="back">Zurück</string>
+    <string name="save">Speichern</string>
+    <string name="later">Später</string>
+    <string name="refresh">Aktualisieren</string>
+    <string name="cd_favorite">Favorit</string>
+
+    <!-- Navigation -->
+    <string name="nav_pictures">Bilder</string>
+    <string name="nav_albums">Alben</string>
+    <string name="nav_menu">Menü</string>
+    <string name="nav_videos">Videos</string>
+    <string name="nav_favorites">Favoriten</string>
+    <string name="nav_files">Dateien</string>
+
+    <!-- Anmeldung -->
+    <string name="login_title">Polder</string>
+    <string name="login_text">Fotos, Dateien und Backups auf deinem eigenen Server.</string>
+    <string name="login_button">Mit Google anmelden</string>
+    <string name="login_server_text">Fotos, Dateien und Backups auf deinem eigenen Server. Gib die Adresse deines Polder-Servers ein.</string>
+    <string name="login_server_hint">Server-Adresse, z. B. polder.example.org</string>
+    <string name="login_connect">Verbinden</string>
+    <string name="login_name">Name (optional)</string>
+    <string name="login_email">E-Mail-Adresse</string>
+    <string name="login_password">Passwort</string>
+    <string name="login_password_new">Passwort (mindestens 10 Zeichen)</string>
+    <string name="login_password_button">Anmelden</string>
+    <string name="login_register">Konto anlegen</string>
+    <string name="login_create_account">Neues Konto anlegen</string>
+    <string name="login_have_account">Ich habe schon ein Konto</string>
+    <string name="login_change_server">Anderen Server wählen</string>
+    <string name="pending_title">Konto wartet auf Freischaltung</string>
+    <string name="pending_text">Dein Konto wurde angelegt und muss noch freigeschaltet werden. Sobald das passiert ist, kannst du die App nutzen.</string>
+    <string name="pending_still">Noch nicht freigeschaltet.</string>
+    <string name="pending_recheck">Erneut prüfen</string>
+    <string name="other_account">Anderes Konto verwenden</string>
+    <string name="blocked_title">Konto gesperrt</string>
+    <string name="blocked_text">Dieses Konto wurde gesperrt. Bitte wende dich an den Betreiber.</string>
+    <string name="logout">Abmelden</string>
+    <string name="logout_text">Sollen die lokal gespeicherten Daten (Vorschauen, Übersicht) behalten werden? Deine Fotos und Videos auf dem Gerät bleiben in jedem Fall erhalten.</string>
+    <string name="logout_keep">Abmelden, Daten behalten</string>
+    <string name="logout_delete">Abmelden und Daten löschen</string>
+
+    <!-- Berechtigungen -->
+    <string name="permissions_title">Zugriff auf Fotos und Videos</string>
+    <string name="permissions_text">Polder sichert deine Fotos und Videos. Dafür braucht die App Zugriff auf deine Medien, auf die Ortsangaben in den Medien (sonst entfernt Android die GPS-Daten) und darf Benachrichtigungen über den Sicherungsfortschritt anzeigen.</string>
+    <string name="permissions_grant">Zugriff erlauben</string>
+    <string name="permissions_battery_title">Sicherung im Hintergrund</string>
+    <string name="permissions_battery_text">Damit die Sicherung auch im Hintergrund durchläuft und nicht nach einigen Minuten beendet wird, nimm Polder von der Akku-Optimierung aus. Auf Samsung-Geräten zusätzlich in den Akku-Einstellungen der App „Nicht eingeschränkt“ wählen.</string>
+    <string name="manage_media_required_title">Berechtigung erforderlich</string>
+    <string name="manage_media_required_text">Polder braucht die Berechtigung „Medien verwalten“. Damit kann die App Fotos und Videos nach der Sicherung ohne Rückfrage vom Gerät entfernen bzw. verwalten (sie bleiben in Polder und landen zunächst im Papierkorb des Geräts). Ohne diese Berechtigung lässt sich die App nicht nutzen.</string>
+    <string name="manage_media_required_howto">Tippe auf „Berechtigung erteilen“ und schalte in den Android-Einstellungen „Zugriff zum Verwalten von Medien erlauben“ für Polder ein. Danach geht es automatisch weiter.</string>
+    <string name="manage_media_required_grant">Berechtigung erteilen</string>
+    <string name="manage_media_notification_title">Polder braucht die Berechtigung „Medien verwalten“</string>
+    <string name="manage_media_notification_text">Sicherung und „Speicher freigeben“ sind pausiert. Tippe hier, um zurück in die App zu gehen und die Berechtigung zu erteilen.</string>
+
+    <!-- Zeitleiste / Auswahl -->
+    <string name="timeline_empty">Noch keine Fotos oder Videos.</string>
+    <plurals name="selected_count">
+        <item quantity="one">%1$d ausgewählt</item>
+        <item quantity="other">%1$d ausgewählt</item>
+    </plurals>
+
+    <!-- Aktionen -->
+    <string name="action_favorite">Favorit</string>
+    <string name="action_share">Teilen</string>
+    <string name="action_delete">Löschen</string>
+    <string name="action_archive">Archivieren</string>
+    <string name="action_unarchive">Aus dem Archiv holen</string>
+    <string name="action_save_to_device">Auf Gerät speichern</string>
+    <string name="action_restore">Wiederherstellen</string>
+    <string name="action_purge">Endgültig löschen</string>
+    <string name="action_details">Details</string>
+    <string name="action_more">Mehr</string>
+    <string name="action_edit_description">Beschreibung bearbeiten</string>
+    <string name="action_show_original">Original anzeigen</string>
+    <string name="action_show_raw">RAW-Datei anzeigen</string>
+    <string name="action_show_jpeg">JPEG anzeigen</string>
+
+    <!-- Meldungen -->
+    <plurals name="msg_trashed">
+        <item quantity="one">%1$d Element in den Papierkorb verschoben</item>
+        <item quantity="other">%1$d Elemente in den Papierkorb verschoben</item>
+    </plurals>
+    <plurals name="msg_restored">
+        <item quantity="one">%1$d Element wiederhergestellt</item>
+        <item quantity="other">%1$d Elemente wiederhergestellt</item>
+    </plurals>
+    <plurals name="msg_purged">
+        <item quantity="one">%1$d Element endgültig gelöscht</item>
+        <item quantity="other">%1$d Elemente endgültig gelöscht</item>
+    </plurals>
+    <string name="msg_trash_emptied">Papierkorb geleert</string>
+    <plurals name="msg_archived">
+        <item quantity="one">%1$d Element archiviert</item>
+        <item quantity="other">%1$d Elemente archiviert</item>
+    </plurals>
+    <plurals name="msg_unarchived">
+        <item quantity="one">%1$d Element aus dem Archiv geholt</item>
+        <item quantity="other">%1$d Elemente aus dem Archiv geholt</item>
+    </plurals>
+    <string name="msg_only_backed_up">Nur gesicherte Medien können archiviert werden.</string>
+    <string name="msg_cancelled">Abgebrochen</string>
+    <string name="msg_share_unavailable">Teilen ist auf diesem Gerät nicht möglich.</string>
+    <string name="msg_already_on_device">Bereits auf dem Gerät vorhanden.</string>
+    <plurals name="msg_restore_queued">
+        <item quantity="one">%1$d Element wird auf dem Gerät gespeichert</item>
+        <item quantity="other">%1$d Elemente werden auf dem Gerät gespeichert</item>
+    </plurals>
+    <string name="msg_cache_cleared">Cache geleert</string>
+    <string name="msg_cache_size_restart">Die neue Cache-Größe gilt ab dem nächsten App-Start.</string>
+
+    <!-- Fehler -->
+    <string name="error_generic">Etwas ist schiefgelaufen.</string>
+    <string name="error_network">Keine Verbindung zum Server.</string>
+    <string name="error_server">Serverfehler (%1$d).</string>
+    <string name="error_not_found">Nicht gefunden.</string>
+    <string name="error_rate_limited">Zu viele Anfragen – bitte kurz warten.</string>
+    <string name="error_storage_unavailable">Der Speicher ist gerade nicht erreichbar. Es wird später erneut versucht.</string>
+    <string name="error_no_polder_server">Unter dieser Adresse läuft kein Polder-Server</string>
+    <string name="error_email_taken">Für diese E-Mail-Adresse gibt es schon ein Konto</string>
+    <string name="error_too_many_attempts">Zu viele Versuche – bitte später erneut versuchen</string>
+    <string name="error_invalid_google_response">Ungültige Google-Antwort</string>
+    <string name="error_google_not_configured">Die Google-Anmeldung ist nicht eingerichtet.</string>
+    <string name="error_signin_failed">Anmeldung fehlgeschlagen</string>
+    <string name="error_google_failed">Google-Anmeldung fehlgeschlagen: %1$s</string>
+    <string name="error_unexpected_signin">Unerwarteter Anmeldetyp</string>
+    <string name="error_no_google_login">Dieser Server bietet keine Anmeldung mit Google an</string>
+    <string name="error_server_unreachable">Server nicht erreichbar: %1$s</string>
+    <string name="error_invalid_credentials">E-Mail-Adresse oder Passwort falsch</string>
+    <string name="error_registration_closed">Neue Konten legt auf diesem Server nur ein Administrator an</string>
+    <string name="error_enter_credentials">Bitte E-Mail-Adresse und Passwort eingeben</string>
+    <string name="error_enter_register">E-Mail-Adresse und ein Passwort mit mindestens 10 Zeichen eingeben</string>
+    <string name="error_connect_failed">Verbindung fehlgeschlagen</string>
+    <string name="error_insufficient_storage">Der Server hat gerade keinen Platz. Es wird später erneut versucht.</string>
+
+    <!-- Alben -->
+    <string name="albums_section_all">Alle Alben</string>
+    <string name="menu_backup">Sicherung</string>
+    <string name="free_up_section">Speicher freigeben</string>
+    <string name="free_up_title">Originale vom Gerät entfernen</string>
+    <string name="free_up_never">Nie</string>
+    <string name="free_up_now_level">Sofort</string>
+    <string name="free_up_days">%1$d Tage</string>
+    <string name="free_up_favorites">Favoriten auch löschen</string>
+    <string name="free_up_favorites_hint">Aus: Favoriten bleiben immer auf dem Gerät</string>
+    <string name="free_up_hint">Nur Fotos und Videos, deren Kopie in Polder geprüft ist. Sie werden endgültig vom Gerät entfernt und bleiben in der Cloud. Vorschaubilder bleiben auf dem Gerät.</string>
+    <string name="free_up_hint_trash">Nur Fotos und Videos, deren Kopie in Polder geprüft ist. Die Originale bleiben in Polder. Vorschaubilder bleiben auf dem Gerät. Gelöschtes landet zunächst im Papierkorb des Geräts und belegt dort noch 30 Tage Speicher.</string>
+    <string name="free_up_permanent">Endgültig löschen statt Papierkorb</string>
+    <string name="free_up_permanent_hint">Wird endgültig vom Gerät entfernt, bleibt in der Cloud. Aus: Papierkorb des Geräts (belegt noch 30 Tage Speicher)</string>
+    <string name="free_up_permanent_ask_title">Endgültig löschen statt Papierkorb?</string>
+    <string name="free_up_permanent_ask_text">„Speicher freigeben“ kann Originale mit geprüfter Kopie in Polder jetzt endgültig vom Gerät entfernen – der Speicher ist sofort frei, die Fotos und Videos bleiben in der Cloud. Bisher kamen sie in den Papierkorb des Geräts und belegten dort noch 30 Tage Speicher. Lässt sich in den Einstellungen jederzeit ändern.</string>
+    <string name="free_up_permanent_ask_yes">Endgültig löschen</string>
+    <string name="free_up_permanent_ask_no">Papierkorb behalten</string>
+    <string name="msg_permanent_offline">Cloud nicht erreichbar – lokale Kopien kommen stattdessen in den Papierkorb des Geräts</string>
+    <string name="delete_local_permanent">Lokale Kopien beim Löschen endgültig entfernen</string>
+    <string name="delete_local_permanent_hint">Nur mit geprüfter Cloud-Kopie: wird endgültig vom Gerät entfernt statt in den Papierkorb des Geräts. Die Cloud-Kopie liegt 30 Tage im Papierkorb von Polder.</string>
+    <string name="free_up_run">Jetzt freigeben</string>
+    <string name="free_up_nothing">Zurzeit nichts zu entfernen</string>
+    <string name="free_up_manage_media">Ohne Rückfrage löschen</string>
+    <string name="free_up_manage_media_hint">„Medienverwaltung“ erlauben – sonst fragt Android jedes Mal nach</string>
+    <string name="free_up_notification_title">Speicher freigeben</string>
+    <plurals name="free_up_available">
+        <item quantity="one">%1$d Original (%2$s) kann entfernt werden</item>
+        <item quantity="other">%1$d Originale (%2$s) können entfernt werden</item>
+    </plurals>
+    <plurals name="free_up_notification_text">
+        <item quantity="one">%1$d Original (%2$s) kann vom Gerät entfernt werden – die Kopie bleibt in Polder.</item>
+        <item quantity="other">%1$d Originale (%2$s) können vom Gerät entfernt werden – die Kopien bleiben in Polder.</item>
+    </plurals>
+    <string name="free_up_notification_hint_all_files">Mit „Zugriff auf alle Dateien“ gibt Polder den Speicher automatisch frei.</string>
+    <string name="free_up_notification_hint_permanent">Mit „Endgültig löschen statt Papierkorb“ gibt Polder den Speicher automatisch frei.</string>
+    <string name="free_up_notification_hint_both">Mit „Endgültig löschen statt Papierkorb“ und „Zugriff auf alle Dateien“ gibt Polder den Speicher automatisch frei.</string>
+    <string name="free_up_done_title">Speicher freigegeben</string>
+    <plurals name="free_up_done_text">
+        <item quantity="one">%1$d Original (%2$s) automatisch vom Gerät entfernt – die Kopie bleibt in Polder.</item>
+        <item quantity="other">%1$d Originale (%2$s) automatisch vom Gerät entfernt – die Kopien bleiben in Polder.</item>
+    </plurals>
+    <string name="free_up_auto">Automatisch freigeben</string>
+    <string name="free_up_auto_active">Aktiv – „Zugriff auf alle Dateien“ ist erteilt, Originale werden im Hintergrund ohne Rückfrage entfernt</string>
+    <string name="free_up_auto_needs_all_files">„Zugriff auf alle Dateien“ erlauben – sonst erinnert Polder höchstens einmal pro Woche per Benachrichtigung</string>
+    <string name="free_up_auto_needs_permanent">„Zugriff auf alle Dateien“ ist erteilt – automatisch nur mit „Endgültig löschen statt Papierkorb“</string>
+    <string name="free_up_auto_needs_both">Nur mit „Endgültig löschen statt Papierkorb“ und „Zugriff auf alle Dateien“ – sonst erinnert Polder höchstens einmal pro Woche</string>
+    <string name="battery_hint_title">Sicherung im Hintergrund</string>
+    <string name="battery_hint_text">Damit die Sicherung im Hintergrund durchläuft, die Akku-Optimierung für Polder ausschalten.</string>
+    <string name="battery_hint_action">Zulassen</string>
+    <string name="battery_hint_samsung">Samsung: In den Akku-Einstellungen von Polder „Nicht eingeschränkt“ wählen.</string>
+    <string name="battery_hint_samsung_action">App-Akku</string>
+    <string name="albums_section_google">Google-Alben</string>
+    <string name="albums_section_people">Personen</string>
+    <string name="album_favorites">Favoriten</string>
+    <string name="album_videos">Videos</string>
+    <string name="album_archive">Archiv</string>
+    <string name="album_trash">Papierkorb</string>
+    <string name="album_empty">Dieses Album ist leer.</string>
+
+    <!-- Papierkorb -->
+    <string name="trash_hint">Elemente im Papierkorb werden nach 30 Tagen endgültig gelöscht.</string>
+    <string name="trash_empty">Der Papierkorb ist leer.</string>
+    <plurals name="days_left">
+        <item quantity="one">%1$d Tag</item>
+        <item quantity="other">%1$d Tage</item>
+    </plurals>
+    <string name="purge_confirm_title">Endgültig löschen?</string>
+    <string name="purge_confirm_text">Die Dateien werden aus der Cloud entfernt. Das kann nicht rückgängig gemacht werden.</string>
+    <string name="empty_trash_confirm_title">Papierkorb leeren?</string>
+    <string name="empty_trash_confirm_text">Alle Elemente im Papierkorb werden endgültig gelöscht.</string>
+
+    <!-- Details -->
+    <string name="details_description">Beschreibung</string>
+    <string name="details_origin">Herkunft</string>
+    <string name="details_device">Gerät</string>
+    <string name="details_location">Ort</string>
+    <string name="details_people">Personen</string>
+    <string name="details_albums">Alben</string>
+    <string name="details_backup">Cloud-Synchronisierung</string>
+    <string name="details_error">Letzter Fehler</string>
+    <string name="state_local_only">Nur auf diesem Gerät gespeichert</string>
+    <string name="state_uploading">Wird in Polder hochgeladen</string>
+    <string name="state_pending_server">In Polder hochgeladen, wird geprüft</string>
+    <string name="state_backed_up">In Polder gespeichert</string>
+    <string name="state_cloud_only">Nur in Polder gespeichert</string>
+
+    <!-- Sicherung -->
+    <string name="backup_status_title">Sicherungsstatus</string>
+    <string name="backup_disabled">Sicherung ist ausgeschaltet.</string>
+    <string name="backup_no_permission">Kein Zugriff auf Fotos und Videos.</string>
+    <string name="backup_partial_access">Nur ausgewählte Fotos sind freigegeben – andere werden nicht gesichert.</string>
+    <string name="backup_all_done">Alles gesichert</string>
+    <plurals name="backup_waiting">
+        <item quantity="one">%1$d Datei wartet auf die Sicherung</item>
+        <item quantity="other">%1$d Dateien warten auf die Sicherung</item>
+    </plurals>
+    <plurals name="backup_verifying">
+        <item quantity="one">davon wird noch %1$d in Polder geprüft</item>
+        <item quantity="other">davon werden noch %1$d in Polder geprüft</item>
+    </plurals>
+    <string name="backup_videos_deferred">Videos werden nur beim Aufladen synchronisiert.</string>
+    <string name="backup_last_run">Letzter Lauf: %1$s</string>
+    <string name="backup_now">Jetzt sichern</string>
+    <string name="backup_failed_title">Fehlgeschlagen (%1$d)</string>
+    <string name="backup_notification_title">Sicherung läuft</string>
+    <string name="backup_notification_running">Fotos und Videos werden gesichert</string>
+    <string name="backup_notification_title_remaining">Sicherung · noch %1$d</string>
+    <string name="backup_notification_file">%1$s · %2$s von %3$s</string>
+    <string name="restore_notification_title">Speichern auf dem Gerät</string>
+    <string name="restore_notification_progress">%1$d von %2$d gespeichert</string>
+    <plurals name="restore_pending">
+        <item quantity="one">%1$d Datei wird noch auf dem Gerät gespeichert</item>
+        <item quantity="other">%1$d Dateien werden noch auf dem Gerät gespeichert</item>
+    </plurals>
+
+    <!-- Einstellungen -->
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_section_backup">Sicherung</string>
+    <string name="settings_backup_enabled">Fotos und Videos sichern</string>
+    <string name="settings_wifi_only">Nur im WLAN</string>
+    <string name="settings_wifi_only_hint">Keine Sicherung über mobile Daten</string>
+    <string name="settings_videos_charging">Videos nur beim Aufladen synchronisieren</string>
+    <string name="settings_videos_charging_hint">Bilder werden trotzdem jederzeit gesichert</string>
+    <string name="settings_section_storage">Speicher</string>
+    <string name="settings_usage">Vorschauen: %1$s · Cache: %2$s</string>
+    <string name="settings_clear_cache">Cache leeren</string>
+    <string name="settings_section_restore">Zurückspielen</string>
+    <string name="settings_restore_all">Alles auf dem Gerät speichern</string>
+    <string name="settings_restore_all_hint">Speichert alle Medien, die nur in der Cloud liegen, in ihren Originalordnern</string>
+    <string name="settings_all_files">Zugriff auf alle Dateien</string>
+    <string name="settings_all_files_on">Erteilt – Dateien können auch nach Android/media/… zurückgespielt werden; 360°-Aufnahmen der Insta360 (.insv/.insp) werden mitgesichert</string>
+    <string name="settings_all_files_off">Nicht erteilt – Dateien aus Android/media/… landen in Pictures/&lt;Ordner&gt;/; 360°-Originale der Insta360 (.insv/.insp) werden nicht gesichert</string>
+    <string name="settings_section_account">Konto</string>
+    <string name="settings_push">Push-Benachrichtigungen</string>
+    <string name="settings_push_on">Aktiv</string>
+    <string name="settings_push_off">Nicht eingerichtet</string>
+    <string name="settings_section_language">Sprache</string>
+    <string name="settings_language">App-Sprache</string>
+    <string name="settings_language_system">Systemstandard</string>
+    <string name="settings_language_english">English</string>
+    <string name="settings_language_german">Deutsch</string>
+    <string name="settings_language_account">Sprache deines Kontos verwenden (%1$s)</string>
+
+    <!-- Geräte -->
+    <string name="sessions_title">Geräte</string>
+    <string name="sessions_revoke">Abmelden</string>
+
+    <!-- Benachrichtigungskanäle -->
+    <string name="channel_backup">Sicherung</string>
+    <string name="channel_backup_desc">Fortschritt der Sicherung</string>
+    <string name="channel_alerts">Hinweise</string>
+    <string name="channel_alerts_desc">Wichtige Hinweise des Servers</string>
+    <string name="channel_restore">Speichern auf dem Gerät</string>
+    <string name="channel_restore_desc">Fortschritt beim Zurückspielen</string>
+    <string name="channel_free_up">Speicher freigegeben</string>
+    <string name="channel_free_up_desc">Stille Info, wenn Originale automatisch vom Gerät entfernt wurden</string>
+
+    <!-- Teilen -->
+    <string name="share_chooser_title">Teilen über</string>
+
+    <!-- One-UI-Oberfläche -->
+    <string name="action_empty">Leeren</string>
+    <string name="action_select">Auswählen</string>
+    <string name="action_unfavorite">Aus Favoriten entfernen</string>
+    <string name="albums_section_more">Weitere</string>
+    <string name="backup_header_pending">Noch %1$d zu sichern</string>
+    <string name="backup_header_running">Sicherung läuft · %1$d von %2$d</string>
+    <string name="backup_more_failed">… und %1$s weitere</string>
+    <string name="backup_retry_all">Übersprungene erneut sichern</string>
+    <string name="backup_retry_all_hint">Auch Dateien, die bisher übersprungen wurden</string>
+    <string name="backup_phase_prepare">Wird vorbereitet</string>
+    <string name="backup_phase_upload">Wird hochgeladen</string>
+    <string name="backup_phase_finish">Wird abgeschlossen</string>
+    <string name="backup_file_progress">%1$s von %2$s</string>
+    <string name="backup_speed">%1$s/s</string>
+    <plurals name="backup_remaining_open">
+        <item quantity="one">noch %1$d Datei offen</item>
+        <item quantity="other">noch %1$d Dateien offen</item>
+    </plurals>
+    <string name="backup_in_cloud_of">In Polder: %1$d von %2$d</string>
+    <string name="backup_trashed_in_cloud_title">In der Cloud im Papierkorb (%1$d)</string>
+    <string name="backup_trashed_in_cloud_hint">Nicht gesichert – die Cloud-Kopie liegt im Papierkorb</string>
+    <string name="backup_resecure">Wieder sichern</string>
+    <string name="cd_more_options">Weitere Optionen</string>
+    <string name="cd_photo">Foto</string>
+    <string name="cd_video">Video</string>
+    <string name="date_today">Heute</string>
+    <string name="date_yesterday">Gestern</string>
+    <string name="details_add_description">Beschreibung hinzufügen</string>
+    <string name="details_open_map">In Karten öffnen</string>
+    <string name="menu_account">Konto</string>
+    <string name="no_access_title">Kein Zugriff auf Fotos und Videos</string>
+    <string name="no_access_text">Erlaube den Zugriff, damit Polder deine Fotos und Videos anzeigen und sichern kann.</string>
+    <string name="open_settings">Einstellungen öffnen</string>
+    <string name="partial_access_button">Zugriff erweitern</string>
+    <string name="partial_access_text">Polder sieht nur die Fotos, die du freigegeben hast. Erlaube den Zugriff auf alle Fotos, damit alles gesichert wird.</string>
+    <string name="partial_access_title">Nur ausgewählte Fotos</string>
+    <string name="retry">Erneut versuchen</string>
+    <string name="select_all">Alle</string>
+    <string name="select_items">Elemente auswählen</string>
+    <string name="sessions_hint">Geräte, auf denen du angemeldet bist. Ein abgemeldetes Gerät muss sich neu anmelden.</string>
+    <string name="sessions_revoke_text">„%1$s“ wird abgemeldet und muss sich neu anmelden.</string>
+    <string name="sessions_revoke_title">Gerät abmelden?</string>
+    <string name="settings_cache_title">Cache-Größe</string>
+    <string name="settings_cache_value">%1$d MB</string>
+    <string name="timeline_empty_hint">Neue Fotos und Videos erscheinen hier, sobald sie auf diesem Gerät oder in deiner Cloud liegen.</string>
+    <string name="trash_purge_today">Wird heute gelöscht</string>
+    <string name="viewer_pause">Pause</string>
+    <string name="viewer_play">Wiedergeben</string>
+    <string name="viewer_replay">Erneut abspielen</string>
+    <plurals name="count_albums">
+        <item quantity="one">%1$s Album</item>
+        <item quantity="other">%1$s Alben</item>
+    </plurals>
+    <plurals name="count_items">
+        <item quantity="one">%1$s Element</item>
+        <item quantity="other">%1$s Elemente</item>
+    </plurals>
+    <plurals name="count_photos">
+        <item quantity="one">%1$s Bild</item>
+        <item quantity="other">%1$s Bilder</item>
+    </plurals>
+    <plurals name="count_videos">
+        <item quantity="one">%1$s Video</item>
+        <item quantity="other">%1$s Videos</item>
+    </plurals>
+    <plurals name="trash_purge_in_days">
+        <item quantity="one">Wird in %1$d Tag gelöscht</item>
+        <item quantity="other">Wird in %1$d Tagen gelöscht</item>
+    </plurals>
+    <!-- Bestätigungen -->
+    <plurals name="confirm_trash_title">
+        <item quantity="one">%1$d Element in den Papierkorb verschieben?</item>
+        <item quantity="other">%1$d Elemente in den Papierkorb verschieben?</item>
+    </plurals>
+    <string name="confirm_trash_text">Gesicherte Elemente bleiben 30 Tage im Papierkorb und lassen sich in dieser Zeit wiederherstellen.</string>
+    <string name="confirm_trash_text_permanent_local">Gesicherte Elemente bleiben 30 Tage im Papierkorb von Polder. Lokale Kopien mit geprüfter Cloud-Kopie werden endgültig vom Gerät entfernt und lassen sich nur aus der Cloud wiederherstellen.</string>
+    <string name="confirm_trash_action">In den Papierkorb</string>
+    <string name="restore_all_confirm_title">Alles auf dem Gerät speichern?</string>
+    <string name="restore_all_confirm_text">Alle Medien, die nur in der Cloud liegen, werden in ihre Originalordner zurückgespielt. Das kann viel Speicherplatz und Datenvolumen benötigen.</string>
+    <string name="restore_all_confirm_action">Speichern</string>
+    <string name="clear_cache_confirm_title">Cache leeren?</string>
+    <string name="clear_cache_confirm_text">Große Ansichten, geladene Originale und Videos werden entfernt und bei Bedarf neu geladen. Die dauerhaften Vorschaubilder bleiben erhalten.</string>
+    <string name="clear_cache_confirm_action">Leeren</string>
+
+    <!-- Teilen -->
+    <plurals name="share_confirm_title">
+        <item quantity="one">%1$d Element teilen?</item>
+        <item quantity="other">%1$d Elemente teilen?</item>
+    </plurals>
+    <plurals name="share_confirm_text">
+        <item quantity="one">%1$d Element muss dafür zuerst aus der Cloud geladen werden.</item>
+        <item quantity="other">%1$d Elemente müssen dafür zuerst aus der Cloud geladen werden.</item>
+    </plurals>
+    <string name="share_confirm_size">Größe: %1$s</string>
+    <string name="share_confirm_action">Laden und teilen</string>
+    <string name="share_progress_title">Wird zum Teilen geladen …</string>
+    <string name="share_progress_file">Datei %1$d von %2$d</string>
+    <string name="share_progress_preparing">Wird vorbereitet …</string>
+    <string name="share_cancel">Abbrechen</string>
+    <string name="share_too_many">Es lassen sich höchstens %1$d Elemente gleichzeitig teilen.</string>
+    <string name="share_not_enough_space">Nicht genug freier Speicher zum Teilen (%1$s nötig).</string>
+    <string name="msg_share_cancelled">Teilen abgebrochen</string>
+    <string name="share_nothing">Die gewählten Elemente lassen sich nicht teilen.</string>
+    <string name="share_no_space">Nicht genug freier Speicher zum Teilen.</string>
+    <plurals name="share_skipped">
+        <item quantity="one">%1$d Element war nicht lesbar und fehlt.</item>
+        <item quantity="other">%1$d Elemente waren nicht lesbar und fehlen.</item>
+    </plurals>
+
+    <!-- Zeitleiste -->
+    <string name="count_photos_videos">%1$s, %2$s</string>
+    <string name="backup_syncing">Synchronisierung läuft …</string>
+    <string name="transfer_loaded">%1$s geladen</string>
+    <string name="percent_value">%1$d %%</string>
+
+    <!-- Bedienungshilfen -->
+    <string name="cd_media_date">%1$s, %2$s</string>
+    <string name="cd_media_duration">%1$s, %2$s</string>
+    <string name="cd_select_group">Gruppe auswählen: %1$s</string>
+    <string name="cd_quick_preview">Schnellvorschau: %1$s</string>
+    <string name="cd_backup_running">Sicherung läuft</string>
+    <string name="cd_backup_off">Sicherung ausgeschaltet</string>
+    <string name="cd_backup_pending">Dateien warten auf die Sicherung</string>
+    <string name="cd_backup_done">Alles gesichert</string>
+    <string name="cd_viewer_photo">Foto</string>
+    <string name="cd_viewer_video">Video</string>
+    <string name="cd_fast_scroll">Schnell-Scrollleiste</string>
+
+    <!-- Wiedergabe -->
+    <string name="viewer_error">Wiedergabe nicht möglich.</string>
+    <string name="viewer_image_error">Das Original ist gerade nicht verfügbar.</string>
+    <string name="viewer_mute">Ton aus</string>
+    <string name="viewer_unmute">Ton ein</string>
+    <string name="viewer_rotate">Bildschirm drehen</string>
+    <string name="viewer_capture">Standbild aufnehmen</string>
+    <string name="viewer_capture_saved">Standbild unter „Bilder/Polder“ gespeichert</string>
+    <string name="viewer_capture_failed">Standbild konnte nicht gespeichert werden.</string>
+    <string name="viewer_seek_back_label">−%1$d s</string>
+    <string name="viewer_seek_forward_label">+%1$d s</string>
+    <string name="cd_viewer_filmstrip">Miniaturleiste</string>
+
+    <!-- Geräte -->
+    <string name="sessions_version">Version %1$s</string>
+    <string name="sessions_last_active">zuletzt aktiv %1$s</string>
+    <string name="sessions_current_title">%1$s · dieses Gerät</string>
+
+    <!-- Berechtigungshinweise -->
+    <string name="notice_location">Ohne Zugriff auf Ortsangaben in Medien gehen GPS-Daten verloren.</string>
+    <string name="notice_notifications">Benachrichtigungen sind ausgeschaltet – der Sicherungsfortschritt wird nicht angezeigt.</string>
+    <string name="perm_denied_hint">Der Zugriff wurde abgelehnt. Bitte erlaube ihn in den App-Einstellungen.</string>
+
+    <!-- Dateien (docs/KONZEPT-DATEIEN-BACKUP.md Abschnitt 7) -->
+    <string name="files_title">Dateien</string>
+    <string name="files_tab_mine">Meine Dateien</string>
+    <string name="files_tab_shared">Für mich freigegeben</string>
+    <string name="files_empty">Dieser Ordner ist leer.</string>
+    <string name="files_empty_hint">Lade Dateien hoch oder lege einen Ordner an.</string>
+    <string name="files_shared_empty">Nichts freigegeben</string>
+    <string name="files_shared_empty_hint">Ordner, die andere mit dir teilen, erscheinen hier, sobald du die Einladung angenommen hast.</string>
+    <string name="files_no_results">Keine Treffer</string>
+    <string name="files_search">Suchen</string>
+    <string name="files_search_hint">Dateiname eingeben</string>
+    <string name="files_sort">Sortieren</string>
+    <string name="files_view_grid">Als Raster anzeigen</string>
+    <string name="files_view_list">Als Liste anzeigen</string>
+    <string name="files_sort_name">Name</string>
+    <string name="files_sort_modified">Zuletzt geändert</string>
+    <string name="files_sort_size">Größe</string>
+    <string name="files_sort_descending">Absteigend</string>
+    <string name="files_upload">Hochladen</string>
+    <string name="files_uploading">Wird hochgeladen (%1$d von %2$d)</string>
+    <string name="files_upload_failed">%1$d Datei(en) konnten nicht hochgeladen werden: %2$s</string>
+    <plurals name="files_upload_done">
+        <item quantity="one">%1$d Datei hochgeladen</item>
+        <item quantity="other">%1$d Dateien hochgeladen</item>
+    </plurals>
+    <string name="files_new_folder">Neuer Ordner</string>
+    <string name="files_folder_name">Ordnername</string>
+    <string name="files_name">Name</string>
+    <string name="files_create">Anlegen</string>
+    <string name="files_folder_created">Ordner angelegt</string>
+    <string name="files_rename">Umbenennen</string>
+    <string name="files_move">Verschieben</string>
+    <string name="files_move_to">Verschieben nach …</string>
+    <string name="files_move_here">Hierher verschieben</string>
+    <string name="files_level_up">Eine Ebene hinauf</string>
+    <string name="files_open">Öffnen</string>
+    <string name="files_open_with">Öffnen mit …</string>
+    <string name="files_download">Herunterladen</string>
+    <string name="files_downloading">Wird geladen …</string>
+    <string name="files_shared_by">Von %1$s</string>
+    <string name="files_no_space">Nicht genug freier Speicher auf dem Gerät.</string>
+    <string name="files_name_exists">Dieser Name ist im Ordner schon vergeben.</string>
+    <string name="files_trash_confirm_text">Die Elemente bleiben 30 Tage im Papierkorb und lassen sich in dieser Zeit wiederherstellen.</string>
+    <plurals name="files_trash_confirm_title">
+        <item quantity="one">%1$d Element in den Papierkorb verschieben?</item>
+        <item quantity="other">%1$d Elemente in den Papierkorb verschieben?</item>
+    </plurals>
+    <plurals name="files_trashed">
+        <item quantity="one">%1$d Element in den Papierkorb verschoben</item>
+        <item quantity="other">%1$d Elemente in den Papierkorb verschoben</item>
+    </plurals>
+    <plurals name="files_restored">
+        <item quantity="one">%1$d Element wiederhergestellt</item>
+        <item quantity="other">%1$d Elemente wiederhergestellt</item>
+    </plurals>
+    <plurals name="files_purged">
+        <item quantity="one">%1$d Element endgültig gelöscht</item>
+        <item quantity="other">%1$d Elemente endgültig gelöscht</item>
+    </plurals>
+    <plurals name="files_moved">
+        <item quantity="one">%1$d Element verschoben</item>
+        <item quantity="other">%1$d Elemente verschoben</item>
+    </plurals>
+    <plurals name="files_saved_to_downloads">
+        <item quantity="one">%1$d Datei in „Downloads“ gespeichert</item>
+        <item quantity="other">%1$d Dateien in „Downloads“ gespeichert</item>
+    </plurals>
+
+    <!-- Einladungen -->
+    <string name="invitations_title">Einladungen</string>
+    <string name="invitations_empty">Keine offenen Einladungen</string>
+    <string name="invitations_empty_hint">Wenn dich jemand zu einem Ordner einlädt, erscheint die Einladung hier. Einen Link aus der Einladungsmail kannst du über das Link-Symbol einlösen.</string>
+    <string name="invitations_from">Von %1$s · %2$s</string>
+    <string name="invitations_role_viewer">Lesen</string>
+    <string name="invitations_role_editor">Bearbeiten</string>
+    <string name="invitations_expires">Gültig bis %1$s</string>
+    <string name="invitations_accept">Annehmen</string>
+    <string name="invitations_decline">Ablehnen</string>
+    <string name="invitations_accepted">Einladung zu „%1$s“ angenommen</string>
+    <string name="invitations_declined">Einladung abgelehnt</string>
+    <string name="invitations_redeem">Einladungslink einlösen</string>
+    <string name="invitations_redeem_hint">Füge den Link aus der Einladungsmail ein.</string>
+    <string name="invitations_redeem_placeholder">https://polder.example.org/#/einladung/…</string>
+    <string name="invitations_link_invalid">Der Link ist ungültig oder abgelaufen.</string>
+
+    <!-- Workspaces (öffentliche Links zu einem Ordner, docs/API.md „Workspaces“) -->
+    <string name="workspaces_title">Workspaces</string>
+    <string name="workspaces_intro">Ein Workspace ist ein Ordner mit öffentlichen Links. Gäste brauchen kein Konto: Je nach Link laden sie Dateien hoch oder sehen sich den Inhalt an.</string>
+    <string name="workspaces_empty">Noch keine Workspaces</string>
+    <string name="workspaces_empty_hint">Lege einen Workspace an, um z. B. Gäste einer Hochzeit Fotos hochladen zu lassen – ohne Konto und ohne dass sie etwas von deinen Dateien sehen.</string>
+    <string name="workspaces_new">Neuer Workspace</string>
+    <string name="workspaces_name">Name</string>
+    <string name="workspaces_name_placeholder">Name, z. B. Hochzeit Anna &amp; Ben</string>
+    <string name="workspaces_target_folder">Ordner</string>
+    <string name="workspaces_folder_new">Neuen Ordner anlegen</string>
+    <string name="workspaces_folder_new_hint">Wird als „Workspaces/%1$s“ in „Meine Dateien“ angelegt.</string>
+    <string name="workspaces_folder_existing">Vorhandenen Ordner wählen</string>
+    <string name="workspaces_change">Ändern</string>
+    <string name="workspaces_pick_folder">Ordner wählen</string>
+    <string name="workspaces_pick_here">Diesen Ordner wählen</string>
+    <string name="workspaces_pick_folder_first">Bitte zuerst einen Ordner wählen.</string>
+    <string name="workspaces_share_folder">Als Workspace freigeben</string>
+    <string name="workspaces_created">Workspace „%1$s“ angelegt</string>
+    <string name="workspaces_rename">Umbenennen</string>
+    <string name="workspaces_rename_hint">Der Name des Ordners bleibt unverändert.</string>
+    <string name="workspaces_delete">Workspace löschen</string>
+    <string name="workspaces_delete_title">„%1$s“ löschen?</string>
+    <string name="workspaces_delete_text">Alle Links funktionieren sofort nicht mehr. Der Ordner und alle Dateien darin bleiben in „Meine Dateien“ erhalten.</string>
+    <string name="workspaces_deleted">Workspace „%1$s“ gelöscht – der Ordner bleibt erhalten</string>
+    <string name="workspaces_not_found">Diesen Workspace gibt es nicht mehr.</string>
+    <string name="workspaces_name_empty">Bitte einen Namen eingeben.</string>
+    <string name="workspaces_name_too_long">Höchstens %1$d Zeichen.</string>
+    <string name="workspaces_name_invalid">Der Name enthält unzulässige Zeichen.</string>
+    <string name="workspaces_no_active_links">Keine aktiven Links</string>
+    <plurals name="workspaces_active_links">
+        <item quantity="one">%1$d aktiver Link</item>
+        <item quantity="other">%1$d aktive Links</item>
+    </plurals>
+    <string name="workspaces_folder_hint">Hier landen hochgeladene Dateien. Nichts wird überschrieben: Gleiche Namen erhalten „(2)“.</string>
+    <string name="workspaces_folder_missing">Ordner gelöscht</string>
+    <string name="workspaces_folder_missing_short">Ordner gelöscht – Links ungültig</string>
+    <string name="workspaces_folder_missing_hint">Der Ordner wurde endgültig gelöscht. Die Links funktionieren nicht mehr; du kannst den Workspace löschen.</string>
+    <string name="workspaces_stats">Statistik</string>
+    <string name="workspaces_stats_active">Aktive Links</string>
+    <string name="workspaces_stats_uploads">Über Links hochgeladen</string>
+    <string name="workspaces_stats_last_used">Zuletzt genutzt</string>
+    <string name="workspaces_never_used">Noch nie</string>
+    <string name="workspaces_no_uploads">Noch nichts hochgeladen</string>
+    <plurals name="workspaces_uploads">
+        <item quantity="one">%1$d Datei · %2$s</item>
+        <item quantity="other">%1$d Dateien · %2$s</item>
+    </plurals>
+    <string name="workspaces_last_used">zuletzt genutzt %1$s</string>
+    <string name="workspaces_links">Links</string>
+    <string name="workspaces_links_empty">Noch keine Links. Erstelle einen Link und schicke ihn deinen Gästen.</string>
+    <string name="workspaces_links_revoked">Widerrufene Links</string>
+    <string name="workspaces_revoked_at">Widerrufen am %1$s</string>
+    <string name="workspaces_link_new">Neuer Link</string>
+    <string name="workspaces_link_label">Bezeichnung</string>
+    <string name="workspaces_link_label_default">Gäste</string>
+    <string name="workspaces_link_label_placeholder">Bezeichnung, z. B. %1$s</string>
+    <string name="workspaces_link_rename">Bezeichnung ändern</string>
+    <string name="workspaces_link_created">Link erstellt</string>
+    <string name="workspaces_link_expired">Abgelaufen – Gäste sehen nur „nicht gefunden“</string>
+    <string name="workspaces_copy">Kopieren</string>
+    <string name="workspaces_open_browser">Im Browser</string>
+    <string name="workspaces_share_chooser">Link teilen</string>
+    <string name="workspaces_link_copied">Link kopiert</string>
+    <string name="workspaces_can_upload">Hochladen</string>
+    <string name="workspaces_can_upload_hint">Gäste können Dateien und Ordner in den Workspace hochladen</string>
+    <string name="workspaces_can_view">Ansehen</string>
+    <string name="workspaces_can_view_hint">Gäste sehen alle Dateien im Ordner und können sie herunterladen</string>
+    <string name="workspaces_access_upload_only">Gäste können hochladen, sehen aber nichts – auch nicht, was andere hochgeladen haben.</string>
+    <string name="workspaces_access_view_only">Gäste können alles ansehen und herunterladen, aber nichts hochladen.</string>
+    <string name="workspaces_access_both">Gäste können hochladen und sehen alle Dateien im Ordner – auch die von anderen.</string>
+    <string name="workspaces_access_required">Mindestens Hochladen oder Ansehen muss erlaubt sein.</string>
+    <string name="workspaces_password">Passwort</string>
+    <string name="workspaces_password_on">Geschützt</string>
+    <string name="workspaces_password_off">Kein Passwort</string>
+    <string name="workspaces_password_optional">Passwort (optional, mind. %1$d Zeichen)</string>
+    <string name="workspaces_password_placeholder">Neues Passwort (mind. %1$d Zeichen)</string>
+    <string name="workspaces_password_set_title">Passwort festlegen</string>
+    <string name="workspaces_password_set_hint">Gäste müssen das Passwort eingeben, bevor sie etwas tun können. Teile es getrennt vom Link.</string>
+    <string name="workspaces_password_change">Passwort ändern</string>
+    <string name="workspaces_password_change_hint">Ein neues Passwort meldet alle Gäste ab, die das alte eingegeben haben.</string>
+    <string name="workspaces_password_remove">Passwort entfernen</string>
+    <string name="workspaces_password_set">Passwort gesetzt</string>
+    <string name="workspaces_password_removed">Passwortschutz entfernt</string>
+    <string name="workspaces_password_too_short">Das Passwort braucht mindestens %1$d Zeichen.</string>
+    <string name="workspaces_password_too_long">Das Passwort darf höchstens %1$d Zeichen haben.</string>
+    <string name="workspaces_expiry">Ablaufdatum</string>
+    <string name="workspaces_expiry_never">Kein Ablauf</string>
+    <string name="workspaces_expires_at">Gültig bis %1$s</string>
+    <string name="workspaces_expired_at">Abgelaufen am %1$s</string>
+    <string name="workspaces_expiry_past">Das Ablaufdatum muss in der Zukunft liegen.</string>
+    <string name="workspaces_max_size">Max. Dateigröße</string>
+    <string name="workspaces_max_size_hint">Größere Dateien lehnt der Link beim Hochladen ab.</string>
+    <string name="workspaces_max_size_server_hint">Unabhängig davon gelten der freie Speicher und die Grenzen des Servers.</string>
+    <string name="workspaces_default">Standard</string>
+    <string name="workspaces_size_invalid">Die Dateigröße muss zwischen 1 MB und 50 GB liegen.</string>
+    <string name="workspaces_revoke">Widerrufen</string>
+    <string name="workspaces_revoke_title">Link „%1$s“ widerrufen?</string>
+    <string name="workspaces_revoke_text">Der Link funktioniert sofort nicht mehr – auch laufende Uploads brechen ab. Das lässt sich nicht rückgängig machen; bereits hochgeladene Dateien bleiben im Ordner.</string>
+    <string name="workspaces_link_revoked">Link „%1$s“ widerrufen</string>
+    <string name="workspaces_activity">Aktivität</string>
+    <string name="workspaces_activity_empty">Noch keine Aktivität</string>
+    <string name="workspaces_activity_hint">Die letzten 90 Tage, ohne IP-Adressen.</string>
+    <string name="workspaces_activity_upload">Hochgeladen</string>
+    <string name="workspaces_activity_download">Heruntergeladen</string>
+    <string name="workspaces_activity_zip">Als ZIP geladen</string>
+    <string name="workspaces_activity_unlock_failed">Falsches Passwort eingegeben</string>
+    <string name="workspaces_activity_other">Zugriff</string>
+    <string name="workspaces_activity_via">über „%1$s“</string>
+    <string name="workspaces_activity_by">von %1$s</string>
+
+    <!-- Gerät koppeln -->
+    <string name="pair_title">Gerät koppeln</string>
+    <string name="pair_hint">Gib den Code ein, den das Programm Polder auf deinem Computer oder Server anzeigt.</string>
+    <string name="pair_code_placeholder">XXXX-XXXX</string>
+    <string name="pair_continue">Weiter</string>
+    <string name="pair_confirm_hint">Prüfe, ob das Gerät stimmt, bevor du es koppelst. Das Gerät darf danach Backups in dein Konto schreiben.</string>
+    <string name="pair_code_label">Code</string>
+    <string name="pair_device_name">Gerät</string>
+    <string name="pair_device_type">Art</string>
+    <string name="pair_device_host">Rechnername</string>
+    <string name="pair_valid_until">Code gültig bis</string>
+    <string name="pair_approve">Koppeln</string>
+    <string name="pair_code_invalid">Der Code ist ungültig oder abgelaufen.</string>
+    <string name="pair_done_title">Gerät gekoppelt</string>
+    <string name="pair_done_text">„%1$s“ ist jetzt mit deinem Konto verbunden.</string>
+    <string name="pair_finish">Fertig</string>
+    <string name="pair_platform_windows">Windows</string>
+    <string name="pair_platform_macos">macOS</string>
+    <string name="pair_platform_linux">Linux</string>
+    <string name="pair_platform_android">Android</string>
+    <string name="pair_kind_desktop">Computer</string>
+    <string name="pair_kind_server">Server</string>
+    <string name="pair_kind_phone">Handy</string>
+    <string name="pair_kind_browser">Browser</string>
+    <string name="pair_unlock_text">Ein gekoppeltes Gerät kann die Backups deiner Computer lesen. Gib zur Bestätigung dein Backup-Passwort ein. Es wird nur zur Prüfung gesendet und nicht gespeichert.</string>
+
+    <!-- Backups durchsuchen -->
+    <string name="backups_title">Backups</string>
+    <string name="backups_lock">Sperren</string>
+    <string name="backups_unlock_title">Backup-Passwort</string>
+    <string name="backups_unlock_text">Die Backups deiner Geräte sind geschützt. Gib dein Backup-Passwort ein, um sie zu durchsuchen. Es wird nur zur Prüfung gesendet und nicht gespeichert.</string>
+    <string name="backups_password">Backup-Passwort</string>
+    <string name="backups_unlock_action">Entsperren</string>
+    <string name="backups_password_wrong">Das Passwort ist falsch.</string>
+    <string name="backups_no_devices">Noch keine Backups</string>
+    <string name="backups_no_devices_hint">Sobald ein Computer oder Server gesichert wurde, erscheint er hier.</string>
+    <string name="backups_no_snapshots">Keine gespeicherten Stände</string>
+    <string name="backups_folder_empty">Dieser Ordner ist leer.</string>
+    <string name="backups_last">Letztes Backup: %1$s</string>
+    <string name="backups_overdue">überfällig</string>
+    <string name="backups_symlink">Verknüpfung</string>
+    <string name="backups_download_zip">Als ZIP herunterladen</string>
+    <plurals name="backups_snapshot_count">
+        <item quantity="one">%1$d Stand</item>
+        <item quantity="other">%1$d Stände</item>
+    </plurals>
+    <plurals name="backups_file_count">
+        <item quantity="one">%1$s Datei</item>
+        <item quantity="other">%1$s Dateien</item>
+    </plurals>
+    <string name="backups_versions">Versionen</string>
+    <string name="backups_versions_none">Keine Versionen gefunden</string>
+    <string name="backups_versions_current">Aktuell</string>
+    <string name="backups_versions_modified">geändert %1$s</string>
+    <string name="backups_versions_deleted">Die Datei fehlt im neuesten Stand – sie wurde gelöscht oder wird nicht mehr gesichert. Ältere Stände lassen sich weiterhin laden.</string>
+    <string name="backups_versions_deleted_since">Die Datei fehlt im neuesten Stand (seit der Sicherung vom %1$s) – sie wurde gelöscht oder wird nicht mehr gesichert. Ältere Stände lassen sich weiterhin laden.</string>
+    <plurals name="backups_versions_snapshots">
+        <item quantity="one">in %1$d Sicherung</item>
+        <item quantity="other">in %1$d Sicherungen</item>
+    </plurals>
+
+    <!-- Ordner sichern -->
+    <string name="folders_section">Ordner sichern</string>
+    <string name="folders_add">Ordner hinzufügen</string>
+    <string name="folders_remove">Entfernen</string>
+    <string name="folders_remove_title">„%1$s“ nicht mehr sichern?</string>
+    <string name="folders_remove_text">Schon gesicherte Dateien bleiben in Polder. Neue und geänderte Dateien werden nicht mehr hochgeladen.</string>
+    <string name="folders_added">„%1$s“ wird gesichert</string>
+    <string name="folders_already_added">Dieser Ordner wird schon gesichert.</string>
+    <string name="folders_add_failed">Der Ordner konnte nicht hinzugefügt werden.</string>
+    <string name="folders_summary">%1$s Dateien · %2$s gesichert · %3$s ausstehend</string>
+    <string name="folders_last_run">Letzter Lauf: %1$s</string>
+    <string name="folders_failed">%1$s fehlgeschlagen</string>
+    <string name="folders_age_title">Archive und Programme erst sichern ab</string>
+    <string name="folders_age_text">ZIP, RAR, 7z, TAR, APK, EXE und ähnliche Dateien werden erst gesichert, wenn sie so alt sind. Dokumente und alles andere sofort.</string>
+    <string name="folders_age_immediately">Sofort</string>
+    <string name="folders_age_days">%1$d Tage</string>
+    <string name="folders_hint">Die Dateien landen in Polder unter „Geräte/&lt;Gerätename&gt;/&lt;Ordnername&gt;“. Geänderte Dateien werden als neue Version gesichert; auf dem Handy gelöschte Dateien bleiben in der Cloud.</string>
+    <string name="folders_all_files_hint">Für Download und weitere Ordner „Zugriff auf alle Dateien“ erlauben</string>
+    <string name="folders_all_files_allow">Erlauben</string>
+    <string name="folders_access_missing">Zugriff fehlt – „Zugriff auf alle Dateien“ wurde entzogen. Die Sicherung dieses Ordners pausiert, nichts wird gelöscht.</string>
+    <string name="folders_access_grant">Zugriff erteilen</string>
+    <string name="folders_picker_title">Ordner wählen</string>
+    <string name="folders_picker_here">Hier sichern</string>
+    <string name="folders_picker_storages">Speicher wählen</string>
+    <string name="folders_picker_root_hint">Der ganze Speicher lässt sich nicht sichern – bitte einzelne Ordner wählen, z. B. Download oder Documents.</string>
+    <string name="folders_picker_blocked">Von Android gesperrt</string>
+    <string name="folders_picker_unreadable">Dieser Ordner lässt sich nicht lesen.</string>
+    <string name="folders_picker_empty">Keine Unterordner</string>
+    <string name="folders_picker_more">… und %1$d weitere</string>
+    <string name="folders_picker_system">Andere Speicherorte (Systemauswahl)</string>
+    <string name="folders_card_title">Ordner</string>
+    <string name="folders_card_empty">Noch keine Dateien gefunden</string>
+    <string name="folders_card_uploaded">%1$s von %2$s Dateien gesichert</string>
+    <string name="folders_card_scanning">Ordner werden gelesen …</string>
+    <string name="folders_card_remaining">Noch %1$d Dateien offen</string>
+    <string name="folders_card_waiting">%1$s Dateien warten auf die Sicherung</string>
+    <string name="folder_backup_notification_title">Ordnersicherung läuft</string>
+    <string name="folder_backup_notification_title_remaining">Ordnersicherung · noch %1$d</string>
+    <string name="folder_backup_notification_running">Ordner werden gesichert</string>
+    <!-- 360°-Aufnahmen (docs/KONZEPT-360.md) -->
+    <string name="badge_360">360°</string>
+    <string name="pano_enter">360°-Ansicht</string>
+    <string name="pano_exit">360°-Ansicht beenden</string>
+    <string name="pano_display">Darstellung</string>
+    <string name="pano_display_sphere">360°</string>
+    <string name="pano_display_raw">Rohansicht</string>
+    <string name="pano_display_flat">Flach</string>
+    <string name="pano_display_planet">Little Planet</string>
+    <string name="pano_display_current">Darstellung: %1$s</string>
+    <string name="pano_source_title">Wiedergabe</string>
+    <string name="pano_source_original">Original</string>
+    <string name="pano_source_proxy">Proxy-Video der Kamera (LRV)</string>
+    <string name="pano_source_generated">Abspielversion vom PC</string>
+    <string name="pano_source_size">%1$s · %2$d × %3$d</string>
+    <string name="pano_gyro">Bewegen zum Umsehen</string>
+    <string name="pano_reset">Ansicht zurücksetzen</string>
+    <string name="pano_proxy_hint">Proxy-Video der Kamera (geringere Auflösung) – das Original kann dieses Gerät nicht abspielen</string>
+    <string name="pano_generated_hint">Abspielversion vom PC (geringere Auflösung) – das Original kann dieses Gerät nicht abspielen</string>
+    <string name="pano_heavy_hint">Das Original ist für dieses Gerät sehr anspruchsvoll – die Wiedergabe kann ruckeln</string>
+    <string name="pano_cannot_play">Dieses Gerät kann das %1$s-Original nicht abspielen, und ein Proxy-Video der Kamera (LRV) ist nicht gesichert.</string>
+    <string name="pano_cannot_play_generic">Dieses Gerät kann das Original nicht abspielen, und ein Proxy-Video der Kamera (LRV) ist nicht gesichert.</string>
+    <string name="pano_two_tracks">Das Original speichert beide Linsen in getrennten Spuren – ohne Proxy-Video der Kamera (LRV) ist keine 360°-Wiedergabe möglich.</string>
+    <string name="pano_failed">Das Video lässt sich auf diesem Gerät nicht abspielen.</string>
+    <string name="pano_image_error">360°-Foto konnte nicht geladen werden.</string>
+    <string name="pano_loading">360°-Ansicht wird vorbereitet …</string>
+</resources>

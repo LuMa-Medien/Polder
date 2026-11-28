@@ -1,0 +1,559 @@
+#!/usr/bin/env bash
+# Polder – Storage-Box-Watchdog
+#
+# Aufruf:
+#   polder-storage-watchdog                  Dienst (polder-storage-watchdog.service, root): Überwachungsschleifen
+#   polder-storage-watchdog status           Zustand aller Mounts (Transport, eingebunden, Marker, hängende Prozesse)
+#   polder-storage-watchdog recover <name>   Mount sofort neu einbinden (wie der Watchdog, mit derselben Sperre);
+#                                          <name> = storage | verify | backup | box<N> | verify-box<N> | all
+#   polder-storage-watchdog prestart <inst>  intern: ExecStartPre von polder-storagebox@<inst>.service
+#
+# Überwacht werden DREI Mounts:
+#   storage  /mnt/storagebox         Daten, Schreib-Mount (Marker STORAGE_MARKER aus polder.env)
+#   verify   /mnt/storagebox-verify  dieselben Daten, nur lesbar, ohne Cache (Verifikation);
+#                                    Marker = gleiche Datei, über diesen Mount gesehen
+#   backup   /mnt/storagebox-backup  Datenbank- und Konfigurations-Backups (eigener Marker)
+# und je weiterer Storage Box (Speicherpool, /etc/polder/storageboxes.d/box<N>.conf von polder-storage-add)
+# deren Daten- und Verifikations-Mount:
+#   box<N>         /mnt/storagebox-<N>         Zustand STATE_FILE (Standard /run/polder/storage-<N>.state)
+#   verify-box<N>  /mnt/storagebox-verify-<N>  Zustand VERIFY_STATE_FILE (Standard /run/polder/verify-<N>.state)
+#
+# Transport je Mount: SFTP (rclone, Dienst polder-storagebox@<instanz>), wenn /etc/polder/rclone/<instanz>.env
+# existiert (Instanzen data, verify, backup, box<N>, verify-box<N>), SMB, wenn die Mount-Unit existiert, sonst
+# „local“ (lokales Verzeichnis, install.sh mit STORAGE_MODE=local): dann prüft der Watchdog nur den Marker,
+# schreibt den Zustand für PHP und alarmiert – neu einbinden lässt sich ein lokales Verzeichnis nicht.
+#
+# Je Mount alle 10 s: Markerdatei in einem Hintergrundprozess lesen, höchstens 10 s warten. Hängt der Leseprozess
+# (Zustand D), wird KEIN weiterer gestartet, bis er zurückkehrt – es stapeln sich keine Prozesse. Schlägt die
+# Prüfung fehl, folgt ein Wiederherstellungsversuch:
+#   - nie mehr als einer gleichzeitig je Mount (Sperre /run/polder/recover-<name>.lock, laufender systemd-Job)
+#   - Wartezeit zwischen Versuchen: 10 → 20 → 40 → … → max. 600 s (exponentiell)
+#   - SFTP: hängende FUSE-Verbindung abbrechen (/sys/fs/fuse/connections/<n>/abort, alle wartenden Zugriffe
+#     kehren mit Fehler zurück), lazy aushängen (fusermount3 -uz), Dienst neu starten – ohne Server-Neustart.
+#   - SMB: lazy aushängen und die Mount-Unit neu starten – aber NICHT, solange ein mount.cifs dieses Mounts läuft
+#     oder Prozesse an cifs im Zustand D hängen (sonst entstehen Hunderte hängender mount.cifs). Dann statt
+#     Nachstarten ein eigener kritischer Alarm „hängende Prozesse“ mit Verweis auf docs/BETRIEB.md.
+# Nach 3 Fehlversuchen: einmalig kritischer Alarm (Push + Mail); erneut erst nach 1 h Dauerstörung.
+# Bei Wiederherstellung: Entwarnung (Level info), falls vorher alarmiert.
+# Neue Boxen werden nach einem Neustart des Dienstes überwacht (polder-storage-add startet ihn neu).
+#
+# Zustandsdateien (eine Zeile; die erste wird von PHP gelesen):
+#   /run/polder/storage.state   Daten-Mount
+#   /run/polder/verify.state    Verifikations-Mount (Diagnose)
+#   /run/polder/backup.state    Backup-Mount (Diagnose, die App nutzt ihn nicht)
+# Inhalt:
+#   ok <unix-ts>
+#   down <unix-ts-seit> <fehlversuche>
+# SFTP-Datenmounts zusätzlich alle 10 min: Belegung der Box (rclone about) nach /run/polder/storage.usage bzw.
+# storage-<N>.usage (JSON); der Speicherpool liest sie statt statvfs auf dem FUSE-Mount.
+set -uo pipefail
+
+# shellcheck source=../lib/polder-i18n.sh
+_POLDER_LANG_GIVEN=${POLDER_LANG:-}
+. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/polder-i18n.sh"
+
+SCRIPT=$(readlink -f "${BASH_SOURCE[0]}")
+# shellcheck source=../lib/polder-storage.sh
+. "$(dirname "$SCRIPT")/../lib/polder-storage.sh"
+
+ENV_FILE="${POLDER_ENV_FILE:-/etc/polder/polder.env}"
+BOXES_DIR="${POLDER_STORAGEBOXES_DIR:-/etc/polder/storageboxes.d}"
+POLDER_BIN="${POLDER_BIN:-/opt/polder/server/bin/polder}"
+STATE_DIR="$LSB_STATE_DIR"
+
+MOUNT_POINT="${POLDER_MOUNT_POINT:-$(lsb_conf_get "$ENV_FILE" STORAGE_DIR /mnt/storagebox)}"
+MOUNT_UNIT="${POLDER_MOUNT_UNIT:-mnt-storagebox.mount}"
+AUTOMOUNT_UNIT="${POLDER_AUTOMOUNT_UNIT:-mnt-storagebox.automount}"
+
+VERIFY_MOUNT_UNIT='mnt-storagebox\x2dverify.mount'
+VERIFY_AUTOMOUNT_UNIT='mnt-storagebox\x2dverify.automount'
+
+BACKUP_MOUNT_POINT="${POLDER_BACKUP_MOUNT_POINT:-/mnt/storagebox-backup}"
+BACKUP_MOUNT_UNIT='mnt-storagebox\x2dbackup.mount'
+BACKUP_AUTOMOUNT_UNIT='mnt-storagebox\x2dbackup.automount'
+BACKUP_MARKER="${POLDER_BACKUP_MARKER:-/mnt/storagebox-backup/.polder-backup-marker}"
+# 0 = Verifikations-/Backup-Mount nicht überwachen
+WATCH_VERIFY="${POLDER_WATCH_VERIFY:-1}"
+WATCH_BACKUP="${POLDER_WATCH_BACKUP:-1}"
+
+CHECK_INTERVAL="${POLDER_WATCHDOG_INTERVAL:-10}"   # Sekunden zwischen Prüfungen
+PROBE_TIMEOUT=10       # Sekunden, bis das Lesen der Markerdatei als gescheitert gilt
+BACKOFF_START=10       # Wartezeit vor dem zweiten Wiederherstellungsversuch …
+BACKOFF_MAX=600        # … verdoppelt bis höchstens 10 Minuten
+ALERT_AFTER=3          # Fehlversuche bis zum Alarm
+REALERT_SECONDS=3600   # erneuter Alarm bei Dauerstörung
+USAGE_INTERVAL=600     # Belegung der Box (SFTP) messen
+
+log() { printf '%s\n' "$*"; }   # landet im Journal
+
+# Wert aus der Dotenv-Datei lesen, ohne sie zu "sourcen" (Sonderzeichen!)
+# Optionaler 3. Parameter: andere Datei (Box-Konfiguration)
+env_get() { lsb_conf_get "${3:-$ENV_FILE}" "$1" "$2"; }
+
+STORAGE_MARKER=$(env_get STORAGE_MARKER /mnt/storagebox/.polder-mount-marker)
+VERIFY_MOUNT_POINT="${POLDER_VERIFY_MOUNT_POINT:-$(env_get STORAGE_VERIFY_DIR /mnt/storagebox-verify)}"
+VERIFY_MARKER="${POLDER_VERIFY_MARKER:-$VERIFY_MOUNT_POINT/$(basename "$STORAGE_MARKER")}"
+
+# Sprache der Alarme (Push/Mail): POLDER_LANG, sonst Standardsprache der Instanz (DEFAULT_LOCALE in polder.env),
+# sonst die Umgebungssprache. Journal und Befehle (status/recover) folgen der Umgebungssprache.
+ALERT_LANG=${_POLDER_LANG_GIVEN:-}
+if [[ -z $ALERT_LANG ]]; then
+    ALERT_LANG=$(env_get DEFAULT_LOCALE "")
+    [[ $ALERT_LANG == de || $ALERT_LANG == en ]] || ALERT_LANG=$POLDER_LANG
+fi
+# amsg KEY [Argumente…] – wie msg, aber in der Alarmsprache
+amsg() { local POLDER_LANG=$ALERT_LANG; msg "$@"; }
+
+# Alarm im Hintergrund als Benutzer polder (damit Logdateien ihm gehören) und mit
+# Timeout, damit ein hängender Mailversand den Watchdog nicht blockiert.
+# Optionaler 4. Parameter: Entprell-Schlüssel (teilt sich „storage-down“ mit monitor.check)
+notify() {
+    local level=$1 title=$2 body=$3 dedupe=${4:-}
+    local args=(--level="$level" --title="$title" --body="$body")
+    [[ -n "$dedupe" ]] && args+=(--dedupe="$dedupe")
+    (
+        timeout 120 runuser -u polder -- "$POLDER_BIN" notify:send "${args[@]}" \
+            >/dev/null 2>&1 || log "$(msg swd_l_notify_failed "$level")"
+    ) &
+}
+
+# ---------------------------------------------------------------------------
+# Überwachte Mounts
+# ---------------------------------------------------------------------------
+T_NAME=() T_MP=() T_INST=() T_UNIT=() T_AUTO=() T_MARKER=() T_STATE=()
+
+# add_target NAME MOUNTPUNKT INSTANZ MOUNT-UNIT AUTOMOUNT-UNIT MARKER ZUSTANDSDATEI
+add_target() {
+    T_NAME+=("$1") T_MP+=("$2") T_INST+=("$3") T_UNIT+=("$4") T_AUTO+=("$5") T_MARKER+=("$6") T_STATE+=("$7")
+}
+
+load_targets() {
+    local conf nr b_mount b_marker b_unit b_auto b_vmount b_vunit b_vauto
+    add_target storage "$MOUNT_POINT" data "$MOUNT_UNIT" "$AUTOMOUNT_UNIT" "$STORAGE_MARKER" "$STATE_DIR/storage.state"
+    # Verifikations-/Backup-Mount nur überwachen, wenn eingerichtet (rclone-Konfiguration bzw. SMB-Unit)
+    if [[ $WATCH_VERIFY == 1 ]] && { lsb_is_sftp verify || systemctl cat -- "$VERIFY_MOUNT_UNIT" >/dev/null 2>&1; }; then
+        add_target verify "$VERIFY_MOUNT_POINT" verify "$VERIFY_MOUNT_UNIT" "$VERIFY_AUTOMOUNT_UNIT" "$VERIFY_MARKER" "$STATE_DIR/verify.state"
+    fi
+    if [[ $WATCH_BACKUP == 1 ]] && { lsb_is_sftp backup || systemctl cat -- "$BACKUP_MOUNT_UNIT" >/dev/null 2>&1; }; then
+        add_target backup "$BACKUP_MOUNT_POINT" backup "$BACKUP_MOUNT_UNIT" "$BACKUP_AUTOMOUNT_UNIT" "$BACKUP_MARKER" "$STATE_DIR/backup.state"
+    fi
+    # Weitere Storage Boxen des Speicherpools (polder-storage-add): Daten- und Verifikations-Mount je Box
+    shopt -s nullglob
+    for conf in "$BOXES_DIR"/box*.conf; do
+        nr=$(env_get NR "" "$conf")
+        if [[ ! $nr =~ ^[0-9]+$ ]]; then
+            log "$(msg swd_load_targets_1 "$conf")"
+            continue
+        fi
+        b_mount=$(env_get MOUNT "/mnt/storagebox-$nr" "$conf")
+        b_marker=$(env_get MARKER "$b_mount/.polder-mount-marker" "$conf")
+        b_unit=$(env_get MOUNT_UNIT "$(systemd-escape -p --suffix=mount "$b_mount")" "$conf")
+        b_auto=$(env_get AUTOMOUNT_UNIT "$(systemd-escape -p --suffix=automount "$b_mount")" "$conf")
+        add_target "box$nr" "$b_mount" "box$nr" "$b_unit" "$b_auto" "$b_marker" "$(env_get STATE_FILE "$STATE_DIR/storage-$nr.state" "$conf")"
+        b_vmount=$(env_get VERIFY_MOUNT "" "$conf")
+        if [[ $WATCH_VERIFY == 1 && -n $b_vmount && $b_vmount != "$b_mount" ]]; then
+            b_vunit=$(env_get VERIFY_MOUNT_UNIT "$(systemd-escape -p --suffix=mount "$b_vmount")" "$conf")
+            b_vauto=$(env_get VERIFY_AUTOMOUNT_UNIT "$(systemd-escape -p --suffix=automount "$b_vmount")" "$conf")
+            add_target "verify-box$nr" "$b_vmount" "verify-box$nr" "$b_vunit" "$b_vauto" "$b_vmount/$(basename "$b_marker")" \
+                "$(env_get VERIFY_STATE_FILE "$STATE_DIR/verify-$nr.state" "$conf")"
+        fi
+    done
+    shopt -u nullglob
+}
+
+transport_of() {
+    if lsb_is_sftp "${T_INST[$1]}"; then
+        printf 'sftp'
+    elif [[ -n ${T_UNIT[$1]} ]] && systemctl cat -- "${T_UNIT[$1]}" >/dev/null 2>&1; then
+        printf 'smb'
+    else
+        printf 'local'
+    fi
+}
+
+# Index eines Mounts nach Name, -1 = unbekannt
+target_index() {
+    local i
+    for i in "${!T_NAME[@]}"; do
+        [[ ${T_NAME[$i]} == "$1" ]] && { printf '%s' "$i"; return 0; }
+    done
+    printf '%s' -1
+    return 1
+}
+
+# Läuft für die Unit gerade ein systemd-Job (Start/Neustart)? Dann keinen weiteren anstoßen.
+unit_job_pending() {
+    [[ -n $(systemctl list-jobs --no-legend --plain 2>/dev/null | awk -v u="$1" '$2 == u') ]]
+}
+
+# mount.cifs-Prozesse für diesen Mountpunkt (PIDs)
+cifs_mount_procs() {
+    local mp=$1 d args
+    for d in /proc/[0-9]*; do
+        [[ $(cat "$d/comm" 2>/dev/null) == mount.cifs ]] || continue
+        args=$(tr '\0' '\n' < "$d/cmdline" 2>/dev/null || true)
+        grep -qxF -- "$mp" <<< "$args" && printf '%s\n' "${d#/proc/}"
+    done
+    return 0
+}
+
+# recover_target INDEX – EIN Wiederherstellungsversuch, nie zwei gleichzeitig für denselben Mount.
+# 0 = angestoßen, 3 = blockiert (hängende SMB-Prozesse), 4 = läuft bereits
+recover_target() {
+    local i=$1 name=${T_NAME[$1]} mp=${T_MP[$1]} lockfd svc pids hung
+    mkdir -p "$STATE_DIR"
+    exec {lockfd}>"$STATE_DIR/recover-$name.lock"
+    if ! flock -n "$lockfd"; then
+        exec {lockfd}>&-
+        log "$(msg swd_recover_target_1 "$name")"
+        return 4
+    fi
+    if [[ $(transport_of "$i") == local ]]; then
+        exec {lockfd}>&-
+        log "$(msg swd_recover_target_2 "$name" "$mp")"
+        return 3
+    fi
+    if [[ $(transport_of "$i") == sftp ]]; then
+        svc=$(lsb_unit "${T_INST[$i]}")
+        if unit_job_pending "$svc"; then
+            exec {lockfd}>&-
+            log "$(msg swd_recover_target_3 "$name" "$svc")"
+            return 4
+        fi
+        # Hängende Zugriffe auf den FUSE-Mount sofort lösen (sie bekommen einen Fehler statt ewig zu warten)
+        if [[ $(lsb_mount_fstype "$mp") == fuse.rclone ]]; then
+            if lsb_fuse_abort "$mp"; then
+                log "$(msg swd_l_fuse_abort "$name" "$mp")"
+            fi
+            timeout -k 2 10 fusermount3 -uz "$mp" >/dev/null 2>&1 || true
+        fi
+        log "$(msg swd_recover_target_4 "$name" "$svc")"
+        systemctl reset-failed "$svc" 2>/dev/null || true
+        timeout 30 systemctl restart --no-block "$svc" 2>&1 || log "$(msg swd_l_restart_failed "$name" "$svc")"
+    else
+        pids=$(cifs_mount_procs "$mp" | tr '\n' ' ')
+        hung=$(lsb_hung_procs smb "$mp" | wc -l)
+        if [[ -n $pids ]] || ((hung > 0)); then
+            exec {lockfd}>&-
+            log "$(msg swd_recover_target_5 "$name" "${pids:-–}" "$hung")"
+            return 3
+        fi
+        if unit_job_pending "${T_UNIT[$i]}" || unit_job_pending "${T_AUTO[$i]}"; then
+            exec {lockfd}>&-
+            log "$(msg swd_recover_target_6 "$name" "${T_UNIT[$i]}")"
+            return 4
+        fi
+        log "$(msg swd_recover_target_7 "$name")"
+        # umount -l hängt den Mount nur aus dem Namensraum (ohne Serverkontakt); trotzdem nie darauf warten
+        timeout -k 2 10 umount -l "$mp" >/dev/null 2>&1 &
+        sleep 1
+        systemctl reset-failed "${T_UNIT[$i]}" "${T_AUTO[$i]}" 2>/dev/null || true
+        # Automount muss aktiv sein, sonst wäre der Mountpunkt ein leeres lokales Verzeichnis
+        timeout 30 systemctl start --no-block "${T_AUTO[$i]}" 2>/dev/null || true
+        # --no-block: systemd bricht mount.cifs nach TimeoutSec der Unit ab; der Watchdog wartet nie darauf
+        timeout 30 systemctl restart --no-block "${T_UNIT[$i]}" 2>&1 || log "$(msg swd_l_restart_failed "$name" "${T_UNIT[$i]}")"
+    fi
+    exec {lockfd}>&-
+    return 0
+}
+
+# watch_target INDEX – Überwachungsschleife für einen Mount; läuft als eigener Prozess.
+watch_target() {
+    local i=$1
+    local name=${T_NAME[$1]} mp=${T_MP[$1]} marker=${T_MARKER[$1]} state_file=${T_STATE[$1]} transport
+    local title_down title_up body_down_extra unit_hint
+    transport=$(transport_of "$i")
+    if [[ $transport == sftp ]]; then
+        unit_hint="systemctl status $(lsb_unit "${T_INST[$i]}")"
+    elif [[ $transport == local ]]; then
+        unit_hint="ls -la $mp"
+    else
+        unit_hint="systemctl status ${T_UNIT[$i]}"
+    fi
+    if [[ $name == storage ]]; then
+        title_down=$(amsg swd_a_down_storage)
+        title_up=$(amsg swd_a_up_storage)
+        body_down_extra=$(amsg swd_a_x_storage)
+    elif [[ $name == verify ]]; then
+        title_down=$(amsg swd_a_down_verify)
+        title_up=$(amsg swd_a_up_verify)
+        body_down_extra=$(amsg swd_a_x_verify)
+    elif [[ $name == box* ]]; then
+        title_down=$(amsg swd_a_down_box "$name")
+        title_up=$(amsg swd_a_up_box "$name")
+        body_down_extra=$(amsg swd_a_x_box)
+    elif [[ $name == verify-box* ]]; then
+        title_down=$(amsg swd_a_down_verifybox "${name#verify-}")
+        title_up=$(amsg swd_a_up_verifybox "${name#verify-}")
+        body_down_extra=$(amsg swd_a_x_verifybox)
+    else
+        title_down=$(amsg swd_a_down_backup)
+        title_up=$(amsg swd_a_up_backup)
+        body_down_extra=$(amsg swd_a_x_backup)
+    fi
+
+    local dedupe_key="" fails=0 down_since=0 backoff=$BACKOFF_START next_try=0 alerted=0 last_alert=0 now rc
+    local hang_alerted=0 hung reason
+    # rest-server der Geräte-Backups auf dieser Box (Box 1 = Daten-Mount, Box N = box<N>)
+    local rest_unit="" rest_tick=0
+    if [[ $name == storage ]]; then
+        rest_unit=polder-rest-server@1.service
+    elif [[ $name =~ ^box([0-9]+)$ ]]; then
+        rest_unit="polder-rest-server@${BASH_REMATCH[1]}.service"
+    fi
+    # Belegung der Box (nur SFTP-Datenmounts): JSON neben der Zustandsdatei
+    local usage_file="" usage_at=0 usage_pid=""
+    if [[ $transport == sftp && ($name == storage || $name =~ ^box[0-9]+$) ]]; then
+        usage_file="${state_file%.state}.usage"
+    fi
+
+    write_state() {
+        mkdir -p "$STATE_DIR"
+        local tmp="$state_file.$$"
+        printf '%s\n' "$1" > "$tmp"
+        chmod 0644 "$tmp"
+        mv -f "$tmp" "$state_file"
+    }
+    # Der rest-server hängt per RequiresMountsFor= am Mount. War die Box beim Start nicht erreichbar
+    # ("dependency failed") oder hat das Neu-Einbinden ihn beendet, startet ihn systemd nicht von selbst
+    # wieder – das übernimmt der Watchdog, sobald der Mount wieder da ist (nur wenn die Unit aktiviert ist).
+    ensure_rest_server() {
+        [[ -n $rest_unit ]] || return 0
+        systemctl is-enabled --quiet "$rest_unit" 2>/dev/null || return 0
+        systemctl is-active --quiet "$rest_unit" && return 0
+        log "$(msg swd_watch_target_1 "$name" "$rest_unit")"
+        systemctl reset-failed "$rest_unit" 2>/dev/null || true
+        timeout 30 systemctl start --no-block "$rest_unit" 2>/dev/null || log "$(msg swd_l_start_failed "$name" "$rest_unit")"
+    }
+    refresh_usage() {
+        [[ -n $usage_file ]] || return 0
+        if [[ -n $usage_pid ]] && kill -0 "$usage_pid" 2>/dev/null; then
+            return 0
+        fi
+        (( now - usage_at >= USAGE_INTERVAL )) || return 0
+        usage_at=$now
+        ( lsb_write_usage "${T_INST[$i]}" "$usage_file" || log "$(msg swd_watch_target_2 "$name")" ) &
+        usage_pid=$!
+    }
+
+    log "$(msg swd_l_started "$name" "$transport" "$marker")"
+    while true; do
+        now=$(date +%s)
+        lsb_probe "$name" "$marker" "$PROBE_TIMEOUT"
+        rc=$?
+        if ((rc == 0)); then
+            if (( fails > 0 )); then
+                log "$(msg swd_watch_target_3 "$name" "$(( now - down_since ))" "$fails")"
+                if (( alerted == 1 || hang_alerted == 1 )); then
+                    notify info "$title_up" \
+                        "$(amsg swd_a_up_body "$mp" "$(date -u -d "@$down_since" '+%F %T')" "$(( now - down_since ))")"
+                    # Entprellung freigeben, damit ein erneuter Ausfall sofort wieder gemeldet wird
+                    if [[ $name == storage ]]; then
+                        ( timeout 60 runuser -u polder -- "$POLDER_BIN" notify:send --dedupe-clear=storage-down >/dev/null 2>&1 || true ) &
+                    elif [[ $name == box* ]]; then
+                        ( timeout 60 runuser -u polder -- "$POLDER_BIN" notify:send --dedupe-clear="storage-down-${name#box}" >/dev/null 2>&1 || true ) &
+                    fi
+                fi
+            fi
+            # nach einer Störung sofort, sonst etwa jede Minute (ein Neustart des rclone-Dienstes beendet ihn mit)
+            if (( fails > 0 || rest_tick % 6 == 0 )); then
+                ensure_rest_server
+            fi
+            rest_tick=$(( rest_tick + 1 ))
+            refresh_usage
+            fails=0
+            alerted=0
+            hang_alerted=0
+            backoff=$BACKOFF_START
+            next_try=0
+            write_state "ok $now"
+            sleep "$CHECK_INTERVAL" &
+            wait $! || true
+            continue
+        fi
+
+        # --- Fehlerfall ---
+        fails=$(( fails + 1 ))
+        if (( fails == 1 )); then
+            down_since=$now
+        fi
+        # Daten-Mount teilt sich "storage-down" (weitere Boxen: "storage-down-<N>") mit monitor.check (kein doppelter
+        # Alarm). Verifikations-/Backup-Mount: eigener Schlüssel je Ausfall, damit ein zweiter Ausfall kurz nach der
+        # Entwarnung nicht entprellt wird.
+        if [[ $name == storage ]]; then
+            dedupe_key="storage-down"
+        elif [[ $name == box* ]]; then
+            dedupe_key="storage-down-${name#box}"
+        else
+            dedupe_key="$name-down-$down_since"
+        fi
+        write_state "down $down_since $fails"
+        if ((rc == 2)); then reason="$(msg swd_reason_hang)"; else reason="$(msg swd_reason_unreadable)"; fi
+        log "$(msg swd_marker_line "$name" "$marker" "$reason" "$fails")"
+
+        if (( now >= next_try )); then
+            recover_target "$i"
+            next_try=$(( now + backoff ))
+            log "$(msg swd_watch_target_4 "$name" "$backoff")"
+            backoff=$(( backoff * 2 ))
+            (( backoff > BACKOFF_MAX )) && backoff=$BACKOFF_MAX
+        fi
+
+        # Hängende Prozesse: klarer Alarm statt endlosen Nachstartens (SMB lässt sich so nicht lösen)
+        hung=0
+        [[ $transport == local ]] || hung=$(lsb_hung_procs "$transport" "$mp" | wc -l)
+        if (( hung > 0 )) && { (( hang_alerted == 0 )) || (( now - last_alert >= REALERT_SECONDS )); }; then
+            if [[ $transport == smb ]]; then
+                notify critical "$(amsg swd_a_hang_title "$name")" \
+                    "$(amsg swd_a_hang_smb "$hung" "$mp" "$(lsb_hung_procs smb "$mp" | awk '{print $2}' | sort | uniq -c | sort -rn | head -n 3 | awk '{printf "%s×%s ", $1, $2}')")" \
+                    "storage-hang-$name"
+            else
+                notify critical "$(amsg swd_a_hang_title "$name")" \
+                    "$(amsg swd_a_hang_sftp "$mp" "$hung" "$(lsb_unit "${T_INST[$i]}")" "$name")" \
+                    "storage-hang-$name"
+            fi
+            hang_alerted=1
+            last_alert=$now
+        fi
+
+        if (( fails >= ALERT_AFTER )); then
+            if (( alerted == 0 )) || (( now - last_alert >= REALERT_SECONDS )); then
+                notify critical "$title_down" \
+                    "$(amsg swd_a_down_body "$mp" "$(date -u -d "@$down_since" '+%F %T')" "$fails" "$body_down_extra" "$unit_hint")" \
+                    "$dedupe_key"
+                alerted=1
+                last_alert=$now
+            fi
+        fi
+
+        sleep "$CHECK_INTERVAL" &
+        wait $! || true
+    done
+}
+
+# ---------------------------------------------------------------------------
+# Befehle
+# ---------------------------------------------------------------------------
+cmd_status() {
+    local i name mp transport fs unit active st probe hung hdr
+    read -ra hdr <<< "$(msg swd_s_head)"
+    printf '%-14s %-5s %-24s %-12s %-10s %-22s %s\n' "${hdr[@]}"
+    for i in "${!T_NAME[@]}"; do
+        name=${T_NAME[$i]} mp=${T_MP[$i]}
+        transport=$(transport_of "$i")
+        fs=$(lsb_mount_fstype "$mp" || true)
+        if [[ $transport == sftp ]]; then unit=$(lsb_unit "${T_INST[$i]}"); else unit=${T_UNIT[$i]}; fi
+        active=$(systemctl is-active "$unit" 2>/dev/null || true)
+        st=$(head -n 1 "${T_STATE[$i]}" 2>/dev/null || echo '–')
+        lsb_probe "status-$name" "${T_MARKER[$i]}" 5
+        case $? in 0) probe=$(msg swd_probe_ok) ;; 2) probe=$(msg swd_probe_hang) ;; *) probe=$(msg swd_probe_missing) ;; esac
+        printf '%-14s %-5s %-24s %-12s %-10s %-22s %s\n' "$name" "$transport" "$mp" "${fs:-–}" "${active:-?}" "$st" "$probe"
+    done
+    hung=$(lsb_hung_procs all)
+    if [[ -n $hung ]]; then
+        printf '\n%s\n%s\n' "$(msg swd_s_hung)" "$(head -n 20 <<< "$hung")"
+        msgl swd_s_hung_total "$(wc -l <<< "$hung")" "$(grep -c ' mount.cifs ' <<< "$hung" || true)"
+    fi
+}
+
+cmd_recover() {
+    local which=$1 i rc any=0 j
+    for i in "${!T_NAME[@]}"; do
+        [[ $which == all || ${T_NAME[$i]} == "$which" ]] || continue
+        any=1
+        # Ein noch hängender Status-Test blockiert nichts: hier mit eigenem Schlüssel prüfen
+        recover_target "$i"
+        rc=$?
+        case $rc in
+            3) msg swd_blocked "${T_NAME[$i]}"; continue ;;
+            4) msg swd_already "${T_NAME[$i]}"; continue ;;
+        esac
+        for ((j = 0; j < 60; j += 2)); do
+            sleep 2
+            if lsb_probe "recover-${T_NAME[$i]}" "${T_MARKER[$i]}" 5; then
+                msgl swd_r_ok "${T_NAME[$i]}" "${T_MP[$i]}"
+                continue 2
+            fi
+        done
+        msgl swd_r_timeout "${T_NAME[$i]}" \
+            "$( [[ $(transport_of "$i") == sftp ]] && lsb_unit "${T_INST[$i]}" || printf '%s' "${T_UNIT[$i]}")"
+    done
+    ((any)) || { msgl swd_r_unknown "$which" >&2; return 2; }
+}
+
+# ExecStartPre von polder-storagebox@<inst>: nie über einen SMB-Mount legen, Mountpunkt vorbereiten
+cmd_prestart() {
+    local inst=$1 envf mp fs key kh
+    envf=$(lsb_env_file "$inst")
+    [[ -r $envf ]] || { log "$(msg swd_cmd_prestart_1 "$envf")"; return 1; }
+    mp=$(lsb_conf_get "$envf" MOUNT_POINT)
+    [[ $mp == /* ]] || { log "$(msg swd_cmd_prestart_2 "$envf")"; return 1; }
+    fs=$(lsb_mount_fstype "$mp" || true)
+    case $fs in
+        "" | fuse.rclone) ;;
+        cifs | autofs | smb3)
+            log "$(msg swd_cmd_prestart_3 "$mp" "$fs")"
+            return 1 ;;
+        *)
+            log "$(msg swd_cmd_prestart_4 "$mp" "$fs")"
+            return 1 ;;
+    esac
+    key=$(lsb_conf_get "$envf" RCLONE_SFTP_KEY_FILE)
+    kh=$(lsb_conf_get "$envf" RCLONE_SFTP_KNOWN_HOSTS_FILE)
+    [[ -r $key ]] || { log "$(msg swd_cmd_prestart_5 "$key")"; return 1; }
+    [[ -r $kh ]] || { log "$(msg swd_cmd_prestart_6 "$kh")"; return 1; }
+    if [[ ! -d $mp ]]; then
+        mkdir -p "$mp"
+        chattr +i "$mp" 2>/dev/null || true
+    fi
+    [[ -x $LSB_RCLONE_BIN ]] || { log "$(msg swd_cmd_prestart_7 "$LSB_RCLONE_BIN")"; return 1; }
+    return 0
+}
+
+stop_children() {
+    local pids
+    pids=$(jobs -p) || true
+    # shellcheck disable=SC2086
+    [[ -z $pids ]] || kill $pids 2>/dev/null || true
+}
+
+main() {
+    case ${1:-run} in
+        prestart)
+            [[ -n ${2:-} ]] || { log "$(msg swd_usage_prestart "$0")"; exit 2; }
+            cmd_prestart "$2"
+            exit
+            ;;
+        status)
+            load_targets
+            cmd_status
+            exit 0
+            ;;
+        recover)
+            [[ -n ${2:-} ]] || { log "$(msg swd_usage_recover "$0")"; exit 2; }
+            [[ $EUID -eq 0 ]] || { log "$(msg swd_main_1)"; exit 1; }
+            load_targets
+            cmd_recover "$2"
+            exit
+            ;;
+        run) ;;
+        *)
+            sed -n '2,/^set -uo/p' "$SCRIPT" | sed -e '/^set -uo/d' -e 's/^# \{0,1\}//'
+            exit 2
+            ;;
+    esac
+
+    trap 'log "$(msg swd_l_stopped)"; stop_children; exit 0' TERM INT
+    load_targets
+    local i
+    for i in "${!T_NAME[@]}"; do
+        watch_target "$i" &
+    done
+    # Stirbt eine Überwachung unerwartet, den ganzen Dienst beenden (systemd startet neu)
+    wait -n || true
+    log "$(msg swd_main_2)"
+    stop_children
+    exit 1
+}
+
+main "$@"

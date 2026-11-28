@@ -1,0 +1,16 @@
+# Bindet den Verifikations-Mount der Storage Box beim ersten Zugriff ein.
+# Im Repo ohne Backslash (Windows); install.sh installiert die Datei unter dem Namen aus: systemd-escape -p --suffix=automount /mnt/storagebox-verify
+[Unit]
+Description=Automount Hetzner Storage Box, Verifikation
+# Kein After=network-online.target: Automounts liegen vor local-fs.target, das ergäbe einen Zirkel
+# (local-fs → automount → network-online → networking → local-fs), den systemd beim Booten löst, indem es
+# networking.service weglässt – der Server bootet dann ohne Netzwerk. Die .mount-Unit wartet selbst aufs Netz.
+StartLimitIntervalSec=0
+
+[Automount]
+Where=/mnt/storagebox-verify
+DirectoryMode=0755
+TimeoutIdleSec=0
+
+[Install]
+WantedBy=multi-user.target

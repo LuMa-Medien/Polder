@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Basis-Theme (Compose zeichnet die Oberfläche im One-UI-Stil; hier nur Fensterhintergrund und Systemleisten) -->
+    <style name="Theme.Polder" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:windowBackground">#FFFCFCFC</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

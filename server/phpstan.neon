@@ -1,0 +1,14 @@
+parameters:
+    level: 6
+    paths:
+        - src
+        - tests
+    excludePaths:
+        - tests/phpstan-bootstrap.php
+    tmpDir: var/phpstan
+    phpVersion: 80300
+    bootstrapFiles:
+        - tests/phpstan-bootstrap.php
+    dynamicConstantNames:
+        - POLDER_TEST_TMP
+        - POLDER_TEST_ENV

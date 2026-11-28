@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Polder – nur den Agent bauen (Linux, Windows, macOS; Linux-Installer unter /agent/).
+# Kurzform für: polder-build-clients --only agent [--force] [--url https://polder.example.org]
+set -euo pipefail
+exec "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/polder-build-clients" --only agent "$@"

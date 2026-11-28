@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16234A"/><stop offset="1" stop-color="#0A0F1E"/></linearGradient>
+    <linearGradient id="c0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB547"/><stop offset="1" stop-color="#FF5C8A"/></linearGradient>
+    <linearGradient id="c1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B05CFF"/><stop offset="1" stop-color="#7B4DFF"/></linearGradient>
+    <linearGradient id="c2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3EC6FF"/><stop offset="1" stop-color="#2F6BFF"/></linearGradient>
+  </defs>
+  <rect x="18" y="18" width="72" height="72" rx="18" fill="url(#bg)"/>
+  <!-- Zeitring: Wiederherstellen-Pfeil gegen den Uhrzeigersinn um einen Stapel Sicherungen -->
+  <g transform="translate(54 54) scale(0.9) translate(-54 -54)">
+    <path d="M42 33.2A24 24 0 1 0 66 33.2" fill="none" stroke="#E6ECF8" stroke-width="6" stroke-linecap="round"/>
+    <path d="M58.6 29L70.6 27.8L64.4 39.4Z" fill="#E6ECF8" stroke="#E6ECF8" stroke-width="2" stroke-linejoin="round"/>
+    <rect x="42" y="43" width="24" height="6" rx="3" fill="url(#c2)"/>
+    <rect x="42" y="52" width="24" height="6" rx="3" fill="url(#c1)"/>
+    <rect x="42" y="61" width="24" height="6" rx="3" fill="url(#c0)"/>
+  </g>
+</svg>

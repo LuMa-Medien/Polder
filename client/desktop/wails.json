@@ -1,0 +1,22 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "Polder",
+  "outputfilename": "Polder",
+  "assetdir": "frontend",
+  "frontend:dir": "frontend",
+  "frontend:install": "",
+  "frontend:build": "",
+  "frontend:dev:watcher": "",
+  "frontend:dev:serverUrl": "",
+  "wailsjsdir": "",
+  "author": {
+    "name": "LuMa Medien"
+  },
+  "info": {
+    "companyName": "LuMa Medien",
+    "productName": "Polder",
+    "productVersion": "0.1.0",
+    "copyright": "Copyright © LuMa Medien",
+    "comments": "Backups und Datei-Sync für Polder"
+  }
+}

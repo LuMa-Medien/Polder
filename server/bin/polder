@@ -1,0 +1,11 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+require dirname(__DIR__) . '/vendor/autoload.php';
+
+use Polder\App\Kernel;
+use Polder\Cli\Application;
+
+exit(Kernel::container()->get(Application::class)->run($argv));

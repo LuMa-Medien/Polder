@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <bool name="polder_cloud_picker_enabled">true</bool>
+</resources>

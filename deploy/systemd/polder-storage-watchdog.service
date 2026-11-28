@@ -1,0 +1,27 @@
+# Überwacht die drei Storage-Box-Mounts (Daten, Verifikation, Backup-Bereich; je alle 10 s) und bindet sie
+# bei Ausfall neu ein (SMB: Mount-Unit, SFTP: polder-storagebox@<instanz>). Zustand: polder-storage-watchdog status
+# Bewusst OHNE Sandboxing mit eigenem Mount-Namespace (ProtectSystem, PrivateTmp …):
+# umount/mount müssen im Host-Namespace wirken.
+[Unit]
+Description=Polder Storage-Box-Watchdog
+After=network-online.target mnt-storagebox.automount mnt-storagebox\x2dbackup.automount mnt-storagebox\x2dverify.automount
+Wants=network-online.target mnt-storagebox.automount mnt-storagebox\x2dbackup.automount mnt-storagebox\x2dverify.automount
+OnFailure=polder-alert@%n.service
+StartLimitIntervalSec=600
+StartLimitBurst=20
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/polder-storage-watchdog
+Restart=always
+RestartSec=5
+# Legt /run/polder an (Zustandsdatei storage.state, von PHP lesbar)
+RuntimeDirectory=polder
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+NoNewPrivileges=yes
+LockPersonality=yes
+RestrictRealtime=yes
+
+[Install]
+WantedBy=multi-user.target

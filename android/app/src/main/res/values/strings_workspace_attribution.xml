@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Credit and usage rights for workspace link uploads (management and proof in the file details) -->
+<resources>
+    <!-- Settings per link -->
+    <string name="workspaces_attribution">Ask for credit</string>
+    <string name="workspaces_attribution_hint">Guests can give Instagram, TikTok and one more platform and allow publication only with credit.</string>
+    <string name="workspaces_usage_rights">Obtain usage rights</string>
+    <string name="workspaces_usage_rights_on">On – guests confirm the text before uploading</string>
+    <string name="workspaces_usage_rights_off">Off</string>
+    <string name="workspaces_usage_rights_hint">Guests must confirm the following text before uploading. A change only applies to future uploads.</string>
+    <string name="workspaces_usage_rights_upload_only">Only for links with \"Upload\".</string>
+    <string name="workspaces_usage_text_placeholder">Text that guests confirm</string>
+    <string name="workspaces_usage_text_counter">%1$d / %2$d characters</string>
+    <string name="workspaces_usage_text_reset">Insert default text</string>
+    <string name="workspaces_usage_text_too_short">The text needs at least %1$d characters.</string>
+    <string name="workspaces_usage_text_too_long">The text may have at most %1$d characters.</string>
+    <string name="workspaces_usage_text_html">The text must not contain HTML – plain text and line breaks only.</string>
+    <string name="workspaces_usage_text_invalid">The text contains invalid control characters.</string>
+    <string name="workspaces_usage_owner_fallback">the owner of this link</string>
+    <string name="workspaces_usage_rights_saved">Usage rights saved</string>
+    <string name="workspaces_usage_rights_disabled">Usage rights turned off</string>
+
+    <!-- Activity -->
+    <string name="workspaces_activity_credit_required">Credit required: %1$s</string>
+    <string name="workspaces_activity_credit_required_plain">Credit required</string>
+    <string name="workspaces_activity_creators">Creators: %1$s</string>
+    <string name="workspaces_activity_usage_accepted">Usage rights confirmed</string>
+
+    <!-- File details -->
+    <string name="file_details_size">Size</string>
+    <string name="file_details_modified">Modified</string>
+    <string name="file_details_trashed">In trash since</string>
+    <string name="workspace_upload_section">Uploaded via workspace link</string>
+    <string name="workspace_upload_at">Uploaded on</string>
+    <string name="workspace_upload_link">Link</string>
+    <string name="workspace_upload_name">Name</string>
+    <string name="workspace_upload_name_none">Not specified</string>
+    <string name="workspace_upload_credit">Credit</string>
+    <string name="workspace_upload_credit_required">Publication only with credit</string>
+    <string name="workspace_upload_credit_optional">No credit required</string>
+    <string name="workspace_upload_instagram">Instagram</string>
+    <string name="workspace_upload_tiktok">TikTok</string>
+    <string name="workspace_upload_other">Other platform</string>
+    <string name="workspace_upload_usage">Usage rights</string>
+    <string name="workspace_upload_usage_accepted">Confirmed</string>
+    <string name="workspace_upload_usage_not_accepted">Not obtained</string>
+    <string name="workspace_upload_usage_show">Show text</string>
+    <string name="workspace_upload_usage_text_title">Confirmed usage rights</string>
+    <string name="workspace_upload_usage_text_missing">The text is no longer available.</string>
+    <string name="workspace_upload_text_id">Text ID: %1$s</string>
+    <string name="workspace_upload_open_profile_failed">No app found to open the profile.</string>
+</resources>

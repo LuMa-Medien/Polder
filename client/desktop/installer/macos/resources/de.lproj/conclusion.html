@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><style>body { font-family: -apple-system, Helvetica, sans-serif; font-size: 13px; line-height: 1.5; }</style></head>
+<body>
+<h2>Polder ist installiert</h2>
+<p>Der Dienst „Polder Agent“ läuft. Die App öffnet sich und führt durch die Kopplung mit Ihrem Konto.</p>
+<h3>Wichtig: Festplattenvollzugriff</h3>
+<p>Damit alle Ordner gesichert werden können, braucht der Dienst den <b>Festplattenvollzugriff</b>:</p>
+<ol>
+  <li>Systemeinstellungen → <b>Datenschutz &amp; Sicherheit</b> → <b>Festplattenvollzugriff</b> öffnen.</li>
+  <li>Mit „+“ die Datei <code>/Library/Application Support/Polder Agent/polder-agent</code> hinzufügen
+      (im Dialog ⌘⇧G drücken und den Pfad einfügen) und einschalten.</li>
+</ol>
+<p>Die App zeigt diesen Hinweis bei Bedarf ebenfalls an und öffnet die Systemeinstellungen per Knopfdruck.</p>
+<p>Deinstallieren: <code>sudo "/Library/Application Support/Polder Agent/uninstall.sh"</code></p>
+</body>
+</html>

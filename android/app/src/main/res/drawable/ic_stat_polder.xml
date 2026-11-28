@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Benachrichtigungssymbol: Zeitring mit Stapel Sicherungen (einfarbig, wie ic_launcher_monochrome) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="56"
+    android:viewportHeight="56">
+    <group android:translateX="-26" android:translateY="-26">
+        <path
+            android:pathData="M42,33.2A24,24 0,1 0,66 33.2"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="6"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M58.6,29L70.6,27.8L64.4,39.4Z"
+            android:fillColor="#FFFFFFFF"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="2"
+            android:strokeLineJoin="round" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M45,43h18a3,3 0,0 1,0 6h-18a3,3 0,0 1,0 -6z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M45,52h18a3,3 0,0 1,0 6h-18a3,3 0,0 1,0 -6z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M45,61h18a3,3 0,0 1,0 6h-18a3,3 0,0 1,0 -6z" />
+    </group>
+</vector>

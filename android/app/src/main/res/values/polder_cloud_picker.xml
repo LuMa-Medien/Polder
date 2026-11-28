@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- CloudMediaProvider: vor Android 13 existiert die Basisklasse nicht → Provider deaktiviert -->
+    <bool name="polder_cloud_picker_enabled">false</bool>
+</resources>

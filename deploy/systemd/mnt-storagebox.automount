@@ -1,0 +1,17 @@
+# Bindet die Storage Box beim ersten Zugriff ein. Die Unit ist die eigentlich
+# aktivierte; die .mount-Unit wird bei Bedarf gestartet.
+[Unit]
+Description=Automount Hetzner Storage Box
+# Kein After=network-online.target: Automounts liegen vor local-fs.target, das ergäbe einen Zirkel
+# (local-fs → automount → network-online → networking → local-fs), den systemd beim Booten löst, indem es
+# networking.service weglässt – der Server bootet dann ohne Netzwerk. Die .mount-Unit wartet selbst aufs Netz.
+StartLimitIntervalSec=0
+
+[Automount]
+Where=/mnt/storagebox
+DirectoryMode=0755
+# 0 = nie automatisch aushängen
+TimeoutIdleSec=0
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,176 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/*
+ * Test-Ersatz für restic (nur die Befehle, die der Server nutzt). Zustand je Repository in
+ * $RESTIC_REPOSITORY/fake.json:
+ *   keys: [{id, password}], snapshots: [restic-JSON], files: {pfad: {type, size, content}},
+ *   find: [{snapshot, matches: [knoten]}] (restic find: Muster mit [x]-Klassen für Platzhalter, trifft genau den Pfad),
+ *   locks: {id: zeitpunkt}, fail: {befehl: [exit, stderr]}, total_size, ls_delay (Sekunden je ls)
+ * Jeder Aufruf wird (ohne Passwort) in $RESTIC_REPOSITORY/calls.log protokolliert; zusätzlich wird geprüft,
+ * dass das Passwort nie in den Argumenten steht.
+ */
+
+$repo = getenv('RESTIC_REPOSITORY') ?: '';
+$password = getenv('RESTIC_PASSWORD');
+$args = array_slice($argv, 1);
+$stateFile = $repo . '/fake.json';
+if ($repo === '' || !is_file($stateFile)) {
+    fwrite(STDERR, "Fatal: unable to open config file: no such file\n");
+    exit(10);
+}
+$state = json_decode((string) file_get_contents($stateFile), true);
+$save = static function () use (&$state, $stateFile): void {
+    file_put_contents($stateFile, json_encode($state, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+};
+file_put_contents($repo . '/calls.log', json_encode([
+    'args' => $args,
+    'passwordInArgs' => $password !== false && $password !== '' && in_array($password, $args, true),
+    'cache' => getenv('RESTIC_CACHE_DIR'),
+]) . "\n", FILE_APPEND);
+
+$json = in_array('--json', $args, true);
+// Optionen mit Wert überspringen, übrig bleiben Befehl und Positionsargumente
+$withValue = ['--archive', '--group-by', '--keep-within', '--keep-within-daily', '--keep-within-weekly', '--keep-within-monthly',
+              '--max-unused', '--new-password-file', '--mode'];
+$positional = [];
+for ($i = 0; $i < count($args); $i++) {
+    if (in_array($args[$i], $withValue, true)) {
+        $i++;
+    } elseif (!str_starts_with($args[$i], '--')) {
+        $positional[] = $args[$i];
+    }
+}
+$cmd = $positional[0] ?? '';
+$sub = $cmd . (in_array($cmd, ['key', 'cat', 'list'], true) ? ' ' . ($positional[1] ?? '') : '');
+
+foreach ($state['fail'] ?? [] as $name => [$exit, $stderr]) {
+    if ($name === $sub || $name === $cmd) {
+        fwrite(STDERR, $stderr . "\n");
+        exit($exit);
+    }
+}
+
+$current = null;
+foreach ($state['keys'] ?? [] as $k) {
+    if ($password !== false && hash_equals($k['password'], $password)) {
+        $current = $k['id'];
+    }
+}
+if ($current === null) {
+    fwrite(STDERR, "Fatal: wrong password or no key found\n");
+    exit(12);
+}
+
+$out = static function (mixed $v): void {
+    echo json_encode($v, JSON_UNESCAPED_SLASHES), "\n";
+};
+$snapshot = static function (string $id) use (&$state): ?array {
+    foreach ($state['snapshots'] ?? [] as $s) {
+        if (str_starts_with($s['id'], $id)) {
+            return $s;
+        }
+    }
+    return null;
+};
+
+switch ($sub) {
+    case 'snapshots':
+        $out($state['snapshots'] ?? []);
+        break;
+    case 'stats':
+        $out(['total_size' => $state['total_size'] ?? 0, 'snapshots_count' => count($state['snapshots'] ?? [])]);
+        break;
+    case 'ls':
+    case 'dump':
+        $snap = $snapshot($positional[1] ?? '');
+        if ($snap === null) {
+            fwrite(STDERR, '{"message_type":"exit_error","code":1,"message":"no matching ID found for prefix \"' . ($positional[1] ?? '') . '\""}' . "\n");
+            exit(1);
+        }
+        $path = $positional[2] ?? '/';
+        $files = $state['files'] ?? [];
+        if ($cmd === 'ls') {
+            // --recursive (Ordnerbaum-Zwischenspeicher): alles unterhalb von path; ls_delay: Laufzeit simulieren
+            $recursive = in_array('--recursive', $args, true);
+            usleep((int) (($state['ls_delay'] ?? 0) * 1000000));
+            $out($snap + ['struct_type' => 'snapshot']);
+            foreach ($files as $p => $f) {
+                $parent = dirname($p) === '\\' ? '/' : dirname($p);
+                if ($recursive ? ($path === '/' || $p === $path || str_starts_with($p, $path . '/')) : ($p === $path || $parent === $path)) {
+                    $out(['name' => basename($p), 'type' => $f['type'], 'path' => $p, 'size' => $f['size'] ?? 0,
+                          'mtime' => $f['mtime'] ?? '2026-10-01T10:00:00.123456789+02:00', 'struct_type' => 'node']);
+                }
+            }
+            break;
+        }
+        if (in_array('zip', $args, true)) {
+            echo 'PK-ZIP:' . $path;
+            break;
+        }
+        echo $files[$path]['content'] ?? '';
+        break;
+    case 'find':
+        // Platzhalter stehen als Zeichenklasse im Muster ([*], [?], [[], [\\]): zurück in den Pfad
+        $want = (string) preg_replace_callback('/\[(\\\\\\\\|[^\]])\]/', fn (array $m): string => $m[1] === '\\\\' ? '\\' : $m[1], $positional[1] ?? '');
+        $groups = [];
+        foreach ($state['find'] ?? [] as $g) {
+            $matches = array_values(array_filter($g['matches'], fn (array $n): bool => $n['path'] === $want));
+            if ($matches !== []) {
+                $groups[] = ['matches' => $matches, 'hits' => count($matches), 'snapshot' => $g['snapshot']];
+            }
+        }
+        $out($groups);
+        break;
+    case 'forget':
+    case 'check':
+        if (($state['locks'] ?? []) !== [] && $cmd === 'forget') {
+            fwrite(STDERR, "unable to create lock in backend: repository is already locked by PID 1\n");
+            exit(11);
+        }
+        $state['ran'][] = $args;
+        $save();
+        break;
+    case 'cat config':
+        $out(['version' => 2, 'id' => 'fake']);
+        break;
+    case 'key list':
+        $out(array_map(fn (array $k): array => ['current' => $k['id'] === $current, 'id' => $k['id'], 'userName' => 'polder', 'hostName' => 'test', 'created' => '2026-10-01 10:00:00'], $state['keys']));
+        break;
+    case 'key add':
+        $i = array_search('--new-password-file', $args, true);
+        // PHP öffnet /dev/fd/N nicht direkt: über php://fd/N lesen (restic selbst liest die Datei)
+        $file = $i === false ? '' : (string) preg_replace('#^/dev/fd/(\d+)$#', 'php://fd/$1', $args[$i + 1]);
+        $new = $file === '' ? '' : (string) file_get_contents($file);
+        $state['keys'][] = ['id' => hash('sha256', 'key' . $new . count($state['keys'])), 'password' => $new];
+        $save();
+        break;
+    case 'key remove':
+        $id = $positional[2] ?? '';
+        if ($id === $current) {
+            fwrite(STDERR, "Fatal: refusing to remove key currently used to access repository\n");
+            exit(1);
+        }
+        $state['keys'] = array_values(array_filter($state['keys'], fn (array $k): bool => $k['id'] !== $id));
+        $save();
+        break;
+    case 'list locks':
+        foreach (array_keys($state['locks'] ?? []) as $id) {
+            echo $id, "\n";
+        }
+        break;
+    case 'cat lock':
+        $t = $state['locks'][$positional[2] ?? ''] ?? null;
+        if ($t === null) {
+            fwrite(STDERR, "Fatal: lock not found\n");
+            exit(1);
+        }
+        $out(['time' => $t, 'exclusive' => false, 'hostname' => 'pc', 'pid' => 42]);
+        break;
+    default:
+        fwrite(STDERR, "fake-restic: unbekannter Befehl $sub\n");
+        exit(1);
+}
+exit(0);

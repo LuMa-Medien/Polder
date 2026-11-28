@@ -1,0 +1,346 @@
+#!/usr/bin/env bash
+# Polder – Diagnose: Mount, Marker, Spool, Dienste, Datenbank, Backup, Zertifikat.
+# Aufruf als root:  polder-healthcheck        Rückgabewert = Anzahl der Fehler (0 = alles gut)
+# Warnungen (gelb) zählen nicht als Fehler. Farben nur auf dem Terminal (NO_COLOR=1 schaltet ab).
+set -uo pipefail
+
+# shellcheck source=../lib/polder-i18n.sh
+. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/polder-i18n.sh"
+
+SCRIPT=$(readlink -f "${BASH_SOURCE[0]}")
+# shellcheck source=../lib/polder-storage.sh
+. "$(dirname "$SCRIPT")/../lib/polder-storage.sh"
+# shellcheck source=../lib/polder-php.sh
+. "$(dirname "$SCRIPT")/../lib/polder-php.sh"
+
+ENV_FILE="${POLDER_ENV_FILE:-/etc/polder/polder.env}"
+# Domain und Speicher-Modus aus den Installationsantworten (install.sh configure)
+INSTALL_CONF=/etc/polder/install.conf
+DOMAIN="${POLDER_DOMAIN:-$(lsb_conf_get "$INSTALL_CONF" DOMAIN localhost)}"
+STORAGE_MODE=$(lsb_conf_get "$INSTALL_CONF" STORAGE_MODE "")
+BACKUP_MODE=$(lsb_conf_get "$INSTALL_CONF" BACKUP_MODE "")
+WORKERS=(storage media packs maintenance import backup)
+
+if [[ -t 1 && -z ${NO_COLOR:-} ]]; then
+    C_OK=$'\e[32m'; C_WARN=$'\e[33m'; C_ERR=$'\e[31m'; C_HEAD=$'\e[1;36m'; C_OFF=$'\e[0m'
+else
+    C_OK=''; C_WARN=''; C_ERR=''; C_HEAD=''; C_OFF=''
+fi
+errors=0
+warnings=0
+
+head_() { printf '\n%s== %s ==%s\n' "$C_HEAD" "$1" "$C_OFF"; }
+ok()    { printf '  %s[ OK ]%s %s\n' "$C_OK" "$C_OFF" "$*"; }
+warn()  { printf '  %s[WARN]%s %s\n' "$C_WARN" "$C_OFF" "$*"; warnings=$((warnings + 1)); }
+fail()  { printf '  %s[FAIL]%s %s\n' "$C_ERR" "$C_OFF" "$*"; errors=$((errors + 1)); }
+
+# env_get KEY DEFAULT [DATEI]  (Standard: polder.env; Box-Konfigurationen haben dasselbe Format)
+env_get() {
+    local key=$1 default=$2 file=${3:-$ENV_FILE} line val
+    line=$(grep -E "^${key}=" "$file" 2>/dev/null | tail -n 1 || true)
+    [[ -n $line ]] || { printf '%s' "$default"; return; }
+    val=${line#*=}; val=${val%\"}; val=${val#\"}; val=${val%\'}; val=${val#\'}
+    printf '%s' "${val:-$default}"
+}
+
+if [[ $EUID -ne 0 ]]; then
+    printf '%s\n' "$(msg hc_root_hint)" >&2
+fi
+[[ -r $ENV_FILE ]] || { fail "$(msg hc_env_get_1 "$ENV_FILE")"; }
+
+MARKER=$(env_get STORAGE_MARKER /mnt/storagebox/.polder-mount-marker)
+SPOOL=$(env_get SPOOL_DIR /var/lib/polder/spool)
+MIN_FREE=$(env_get SPOOL_MIN_FREE_PERCENT 15)
+WARN_FREE=$(env_get SPOOL_WARN_FREE_PERCENT 25)
+
+# --- Storage Box ---------------------------------------------------------------
+# check_mount NAME MOUNTPOINT MARKER STATEFILE INSTANZ [SMB-OPTION-DIE-VORHANDEN-SEIN-MUSS…]
+# INSTANZ = rclone-Instanz (data, verify, backup, box<N>, verify-box<N>): mit /etc/polder/rclone/<instanz>.env
+# läuft der Mount per SFTP (rclone), sonst per SMB. Mount-Zustand nur aus /proc/self/mountinfo und Marker
+# per Hintergrund-Leseprozess: ein hängender Mount blockiert die Diagnose nicht.
+check_mount() {
+    local name=$1 mp=$2 marker=$3 statefile=$4 inst=$5; shift 5
+    local opts o st t1 t2 now age fs svc envf
+    fs=$(lsb_mount_fstype "$mp" || true)
+    if lsb_is_sftp "$inst"; then
+        svc=$(lsb_unit "$inst")
+        envf=$(lsb_env_file "$inst")
+        if [[ $fs == fuse.rclone ]]; then
+            ok "$name: Mount aktiv (SFTP, rclone; $svc)"
+        else
+            fail "$(msg hc_check_mount_1 "$name" "$svc" "$(systemctl is-active "$svc" 2>/dev/null || true)" "${fs:-nichts}")"
+        fi
+        if [[ $inst == verify* ]]; then
+            opts=$(lsb_mount_options "$mp" || true)
+            if [[ -n $opts && ",$opts," != *",ro,"* ]]; then
+                fail "$(msg hc_check_mount_2 "$name" "$opts")"
+            fi
+            if [[ $(lsb_conf_get "$envf" RCLONE_VFS_CACHE_MODE) != off || $(lsb_conf_get "$envf" RCLONE_DIRECT_IO) != true \
+                || $(lsb_conf_get "$envf" RCLONE_READ_ONLY) != true ]]; then
+                fail "$(msg hc_check_mount_3 "$name" "$envf")"
+            fi
+        fi
+    elif { [[ $inst == data || $inst == verify ]] && [[ $STORAGE_MODE == local ]] || [[ $inst == backup && $BACKUP_MODE == local ]]; }; then
+        if [[ -d $mp ]]; then ok "$name: lokales Verzeichnis ($mp, $(df -h --output=avail "$mp" 2>/dev/null | tail -n 1 | tr -d ' ') frei)"
+        else fail "$(msg hc_check_mount_4 "$name" "$mp")"; fi
+    elif [[ $fs == cifs ]]; then
+        # Bei Automount liegt der cifs-Mount über dem autofs-Mount desselben Pfads; maßgeblich ist der oberste
+        opts=$(lsb_mount_options "$mp" || true)
+        if [[ $opts == *seal* && $opts == *vers=3.1.1* ]]; then
+            ok "$name: Mount aktiv (SMB 3.1.1, seal)"
+        else
+            fail "$name: Mount ohne vers=3.1.1/seal: $opts"
+        fi
+        for o in "$@"; do
+            if [[ ",$opts," != *",$o,"* ]]; then
+                fail "$(msg hc_check_mount_5 "$name" "$o" "$opts")"
+            fi
+        done
+    else
+        warn "$(msg hc_check_mount_6 "$name" "${fs:-kein Mount}")"
+    fi
+    lsb_probe "health-$name" "$marker" 8
+    case $? in
+        0) ok "$name: Markerdatei lesbar ($marker)" ;;
+        2) fail "$(msg hc_check_mount_7 "$name" "$marker")" ;;
+        *) fail "$(msg hc_check_mount_8 "$name" "$marker")" ;;
+    esac
+    if [[ -r $statefile ]]; then
+        read -r st t1 t2 < "$statefile" || true
+        # Nur Ziffern in Rechenausdrücke: bash wertet Variablen in $(( )) sonst als Ausdruck aus (auch $(…))
+        [[ ${t1:-} =~ ^[0-9]+$ ]] || t1=0
+        [[ ${t2:-} =~ ^[0-9]+$ ]] || t2='?'
+        now=$(date +%s)
+        case ${st:-} in
+            ok)   age=$((now - ${t1:-0}))
+                  if ((age < 60)); then ok "$(msg hc_check_mount_9 "$name" "${age}")"
+                  else fail "$(msg hc_check_mount_10 "$name" "${age}")"; fi ;;
+            down) fail "$name: Watchdog-Zustand DOWN seit $(( now - ${t1:-now} )) s, ${t2:-?} Fehlversuche" ;;
+            *)    fail "$name: Watchdog-Zustand unbekannt: ${st:-leer}" ;;
+        esac
+    else
+        fail "$(msg hc_check_mount_11 "$name" "$statefile")"
+    fi
+}
+
+head_ "Speicher"
+DATA_DIR=$(env_get STORAGE_DIR /mnt/storagebox)
+VERIFY_DIR=$(env_get STORAGE_VERIFY_DIR "$DATA_DIR")
+BACKUP_TARGET=/mnt/storagebox-backup
+[[ $BACKUP_MODE == local ]] && BACKUP_TARGET=$(lsb_conf_get "$INSTALL_CONF" BACKUP_DIR /srv/polder/backup)/server
+BACKUP_MARKER="${POLDER_BACKUP_MARKER:-$BACKUP_TARGET/.polder-backup-marker}"
+check_mount "Daten ($DATA_DIR)" "$DATA_DIR" "$MARKER" /run/polder/storage.state data
+if [[ $VERIFY_DIR != "$DATA_DIR" ]]; then
+    check_mount "Verifikation ($VERIFY_DIR)" "$VERIFY_DIR" "$VERIFY_DIR/$(basename "$MARKER")" /run/polder/verify.state verify ro cache=none
+fi
+if [[ $BACKUP_MODE == local ]]; then
+    # Lokaler Backup-Speicher: nur Verzeichnis und Marker (der Watchdog überwacht ihn nicht)
+    if [[ -d $BACKUP_TARGET ]] && timeout 8 test -r "$BACKUP_MARKER"; then ok "$(msg hc_check_mount_12 "$BACKUP_TARGET")"
+    else fail "$(msg hc_check_mount_13 "$BACKUP_TARGET")"; fi
+else
+    check_mount "Backup ($BACKUP_TARGET)" "$BACKUP_TARGET" "$BACKUP_MARKER" /run/polder/backup.state backup
+fi
+# Weitere Storage Boxen des Speicherpools (polder-storage-add)
+for conf in "${POLDER_STORAGEBOXES_DIR:-/etc/polder/storageboxes.d}"/box*.conf; do
+    [[ -f $conf ]] || continue
+    nr=$(env_get NR '?' "$conf")
+    b_mount=$(env_get MOUNT "/mnt/storagebox-$nr" "$conf")
+    b_marker=$(env_get MARKER "$b_mount/.polder-mount-marker" "$conf")
+    b_vmount=$(env_get VERIFY_MOUNT "" "$conf")
+    check_mount "Box $nr Daten ($b_mount)" "$b_mount" "$b_marker" "$(env_get STATE_FILE "/run/polder/storage-$nr.state" "$conf")" "box$nr"
+    if [[ -n $b_vmount && $b_vmount != "$b_mount" ]]; then
+        check_mount "Box $nr Verifikation ($b_vmount)" "$b_vmount" "$b_vmount/$(basename "$b_marker")" \
+            "$(env_get VERIFY_STATE_FILE "/run/polder/verify-$nr.state" "$conf")" "verify-box$nr" ro cache=none
+    fi
+done
+if systemctl is-active --quiet polder-storage-watchdog.service; then
+    ok "Dienst polder-storage-watchdog aktiv"
+else
+    fail "$(msg hc_check_mount_14)"
+fi
+# rclone (SFTP-Transport): Version und Belegungsmessung
+if compgen -G "$LSB_RCLONE_DIR/*.env" >/dev/null; then
+    rv=$(lsb_rclone_version)
+    if [[ -z $rv ]]; then
+        fail "$(msg hc_check_mount_15 "$LSB_RCLONE_BIN")"
+    elif lsb_version_ge "$rv" "$LSB_RCLONE_MIN"; then
+        ok "rclone $rv"
+    else
+        fail "$(msg hc_check_mount_16 "$rv" "$LSB_RCLONE_MIN")"
+    fi
+    if [[ -f /run/polder/storage.usage ]]; then
+        age=$(( $(date +%s) - $(stat -c %Y /run/polder/storage.usage) ))
+        if ((age < 1800)); then ok "$(msg hc_check_mount_17 "${age}")"
+        else warn "Belegungsmessung veraltet (${age} s) – journalctl -u polder-storage-watchdog"; fi
+    elif lsb_is_sftp data; then
+        warn "$(msg hc_check_mount_18)"
+    fi
+fi
+# Hängende Prozesse (Zustand D) an SMB oder FUSE: blockieren Dienste, beim Kernel-SMB nur per Neustart lösbar
+hung=$(lsb_hung_procs all)
+if [[ -n $hung ]]; then
+    fail "$(msg hc_check_mount_19 "$(wc -l <<< "$hung")" "$(grep -c ' mount.cifs ' <<< "$hung" || true)")"
+    head -n 5 <<< "$hung" | sed 's/^/           /'
+else
+    ok "$(msg hc_check_mount_20)"
+fi
+# Optionaler Import-Mount (install.sh import-mount): nur Hinweis, gehört nicht zum Betrieb
+if lsb_is_sftp import; then
+    imp=$(lsb_conf_get "$(lsb_env_file import)" MOUNT_POINT /mnt/import)
+    if [[ $(lsb_mount_fstype "$imp" || true) == fuse.rclone ]]; then
+        ok "Import-Mount $imp aktiv (polder-storagebox@import)"
+    else
+        warn "$(msg hc_check_mount_21 "$imp" "$(systemctl is-active polder-storagebox@import 2>/dev/null || true)")"
+    fi
+fi
+
+# --- Speicherpool: Belegung aller Boxen ---------------------------------------------
+head_ "Speicherpool"
+pool=$( (cd / && timeout 60 runuser -u polder -- /opt/polder/server/bin/polder storage:list) 2>&1 || true)
+if [[ -z $pool ]]; then
+    warn "$(msg hc_check_mount_22)"
+else
+    printf '%s\n' "$pool" | sed 's/^/    /'
+    if [[ $pool == *"KEIN PLATZ"* ]]; then
+        fail "Speicher voll – weitere Storage Box anbinden (polder-storage-add, docs/BETRIEB.md)"
+    else
+        ok "$(msg hc_check_mount_23)"
+    fi
+fi
+
+# --- Spool -----------------------------------------------------------------------
+head_ "Spool"
+if [[ -d $SPOOL ]]; then
+    read -r total avail < <(df -P -B1 "$SPOOL" | awk 'NR==2 {print $2, $4}')
+    free_pct=$(awk -v a="$avail" -v t="$total" 'BEGIN { printf "%.1f", a / t * 100 }')
+    used=$(du -sh "$SPOOL" 2>/dev/null | cut -f1)
+    msg="frei: ${free_pct} % (Spool belegt: ${used:-?})"
+    if awk -v f="$free_pct" -v m="$MIN_FREE" 'BEGIN { exit !(f < m) }'; then
+        fail "$(msg hc_check_mount_24 "$msg" "${MIN_FREE}")"
+    elif awk -v f="$free_pct" -v w="$WARN_FREE" 'BEGIN { exit !(f < w) }'; then
+        warn "$msg – unter ${WARN_FREE} %"
+    else
+        ok "$msg"
+    fi
+else
+    fail "$(msg hc_check_mount_25 "$SPOOL")"
+fi
+
+# --- Dienste ---------------------------------------------------------------------
+head_ "$(msg hc_check_mount_26)"
+for u in postgresql nginx "php$(polder_php_version cli)-fpm"; do
+    if systemctl is-active --quiet "$u.service"; then ok "$u aktiv"; else fail "$(msg hc_check_mount_27 "$u")"; fi
+done
+for w in "${WORKERS[@]}"; do
+    if systemctl is-active --quiet "polder-worker@$w.service"; then
+        ok "polder-worker@$w aktiv"
+    else
+        fail "$(msg hc_check_mount_28 "$w")"
+    fi
+done
+# rest-server der Geräte-Backups (je Storage Box eine Instanz; Box 1 immer)
+for u in $(systemctl list-units --all --plain --no-legend 'polder-rest-server@*.service' 2>/dev/null | awk '{print $1}') ; do
+    if systemctl is-active --quiet "$u"; then ok "$u aktiv"; else fail "$(msg hc_check_mount_29 "$u")"; fi
+done
+systemctl is-enabled --quiet polder-rest-server@1.service 2>/dev/null || warn "$(msg hc_check_mount_30)"
+for t in polder-scheduler.timer polder-pgbackrest-full.timer polder-pgbackrest-diff.timer polder-config-backup.timer polder-healthcheck.timer; do
+    if systemctl is-active --quiet "$t"; then ok "$t aktiv"; else fail "$(msg hc_check_mount_31 "$t")"; fi
+done
+failed=$(systemctl --failed --no-legend --plain 2>/dev/null | awk '{print $1}' | grep -E '^(polder|mnt-storagebox|pgbackrest)' || true)
+if [[ -n $failed ]]; then fail "Fehlgeschlagene Units: $(echo "$failed" | tr '\n' ' ')"; fi
+
+# --- Datenbank und API -------------------------------------------------------------
+head_ "$(msg hc_check_mount_32)"
+# Datenbankname aus DB_DSN (…;dbname=NAME;…), Rolle aus DB_USER – wie die Installation sie gesetzt hat
+DB_NAME=polder
+if [[ $(env_get DB_DSN '') =~ (^|[:;])dbname=([^;]+) ]]; then DB_NAME=${BASH_REMATCH[2]}; fi
+DB_USER=$(env_get DB_USER polder)
+if (cd / && runuser -u polder -- psql -U "$DB_USER" -d "$DB_NAME" -Atc 'SELECT 1' >/dev/null 2>&1); then
+    ok "$(msg hc_check_mount_33)"
+else
+    fail "$(msg hc_check_mount_34)"
+fi
+if (cd / && runuser -u polder-api -- psql -U "$DB_USER" -d "$DB_NAME" -Atc 'SELECT 1' >/dev/null 2>&1); then
+    ok "$(msg hc_check_mount_35)"
+else
+    fail "$(msg hc_check_mount_36)"
+fi
+code=$(curl -ksS -o /dev/null -m 10 -w '%{http_code}' --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/api/v1/health" 2>/dev/null || true)
+if [[ $code == 200 ]]; then
+    ok "GET /api/v1/health → 200"
+else
+    fail "GET /api/v1/health → ${code:-keine Antwort}"
+fi
+
+# --- Schlüssel -------------------------------------------------------------------------
+head_ "$(msg hc_check_mount_37)"
+keyfile="$(env_get KEY_DIR /etc/polder/keys)/kek-$(env_get KEK_CURRENT_VERSION 1)"
+if [[ -f $keyfile ]]; then
+    for u in polder polder-api; do
+        if (cd / && runuser -u "$u" -- test -r "$keyfile"); then
+            ok "$(msg hc_check_mount_38 "$u")"
+        else
+            fail "$(msg hc_check_mount_39 "$u" "$keyfile")"
+        fi
+    done
+    if (cd / && runuser -u postgres -- test -r "$keyfile") 2>/dev/null; then
+        fail "$(msg hc_check_mount_40)"
+    else
+        ok "$(msg hc_check_mount_41)"
+    fi
+else
+    fail "$(msg hc_check_mount_42 "$keyfile")"
+fi
+
+# --- pgBackRest ----------------------------------------------------------------------
+head_ "pgBackRest"
+if command -v jq >/dev/null 2>&1; then
+    info=$( (cd / && runuser -u postgres -- pgbackrest --stanza=polder --output=json info) 2>/dev/null || true)
+    last=$(printf '%s' "$info" | jq -r '.[0].backup | map(.timestamp.stop) | max // empty' 2>/dev/null || true)
+    status=$(printf '%s' "$info" | jq -r '.[0].status.message // empty' 2>/dev/null || true)
+    # Ausgabe stammt vom Benutzer postgres bzw. aus dem Repository: nur eine Zahl darf in die Rechnung unten
+    # (bash würde einen Text wie a[$(…)] in $(( )) als Ausdruck auswerten – als root)
+    if [[ -n $last && ! $last =~ ^[0-9]+$ ]]; then
+        fail "$(msg hc_check_mount_43)"
+        last=""
+    elif [[ -z $last ]]; then
+        fail "Keine pgBackRest-Sicherung gefunden (Status: ${status:-unbekannt})"
+    else
+        age_h=$(( ($(date +%s) - last) / 3600 ))
+        when=$(date -u -d "@$last" '+%F %T')
+        if ((age_h > 36)); then
+            fail "$(msg hc_check_mount_44 "${age_h}" "$when")"
+        else
+            ok "$(msg hc_check_mount_45 "${age_h}" "$when")"
+        fi
+        if [[ $status == ok ]]; then ok "Stanza polder: ok"; else warn "Stanza-Status: ${status:-?}"; fi
+    fi
+    arch=$(printf '%s' "$info" | jq -r '.[0].archive[0].max // empty' 2>/dev/null || true)
+    if [[ -n $arch ]]; then ok "Neuestes archiviertes WAL: $arch"; else warn "Kein WAL-Archiv sichtbar"; fi
+else
+    warn "$(msg hc_check_mount_46)"
+fi
+
+# --- Zertifikat ----------------------------------------------------------------------
+head_ "TLS-Zertifikat"
+cert="/etc/letsencrypt/live/$DOMAIN/fullchain.pem"
+if [[ -r $cert ]]; then
+    end=$(openssl x509 -enddate -noout -in "$cert" | cut -d= -f2)
+    days=$(( ($(date -d "$end" +%s) - $(date +%s)) / 86400 ))
+    if ((days < 7)); then fail "$(msg hc_check_mount_47 "${days}" "$end")"
+    elif ((days < 21)); then warn "$(msg hc_check_mount_48 "${days}" "$end")"
+    else ok "$(msg hc_check_mount_49 "${days}" "$end")"; fi
+else
+    fail "$(msg hc_check_mount_50 "$cert")"
+fi
+
+# --- Zusammenfassung -------------------------------------------------------------------
+printf '\n'
+if ((errors > 0)); then
+    printf '%s%d Fehler, %d Warnungen%s\n' "$C_ERR" "$errors" "$warnings" "$C_OFF"
+elif ((warnings > 0)); then
+    printf '%sKeine Fehler, %d Warnungen%s\n' "$C_WARN" "$warnings" "$C_OFF"
+else
+    printf '%sAlles in Ordnung%s\n' "$C_OK" "$C_OFF"
+fi
+exit "$errors"

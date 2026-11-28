@@ -1,0 +1,412 @@
+#!/usr/bin/env bash
+# Polder – weitere Storage Box an den Speicherpool anbinden („nur auffüllen“, docs/BETRIEB.md
+# „Weitere Storage Box anbinden“, Konzept: docs/KONZEPT-DATEIEN-BACKUP.md Abschnitt 2).
+#
+# Aufruf als root:
+#   polder-storage-add <nr> <host> <user>
+#   z. B. polder-storage-add 2 u123456.your-storagebox.de u123456-sub1
+#
+#   <nr>    Nummer der Box (2, 3, …); Box 1 ist die bei der Einrichtung eingebundene Box.
+#           Sie bestimmt Mountpunkte, Unit-Namen und den rest-server-Port (8100 + nr).
+#   <host>  Storage-Box-Host (uXXXXXX.your-storagebox.de, gleich für alle Sub-Accounts der Box)
+#   <user>  Daten-Sub-Account mit Basisverzeichnis polder (z. B. u123456-sub1)
+#
+# Transport wie Box 1 (STORAGEBOX_TRANSPORT=sftp|smb überschreibt): SFTP per rclone (Standard) oder SMB.
+# Das Passwort des Sub-Accounts wird abgefragt (read -s) oder aus STORAGEBOX_PASSWORD gelesen – bei SFTP nur
+# einmalig für den Upload des SSH-Schlüssels (install-ssh-key), bei SMB für die Zugangsdatei.
+# Sonderfälle wie bei install.sh: STORAGEBOX_SHARE (Freigabe, nur SMB), STORAGEBOX_DATA_SUBDIR (Unterordner),
+# STORAGEBOX_HOSTKEY_SHA256 (erwartete Host-Key-Fingerabdrücke, SFTP).
+#
+# Ergebnis (idempotent, erneuter Aufruf aktualisiert):
+#   SFTP: /etc/polder/storagebox-<user>.key (SSH-Schlüssel, 0600 root), /etc/polder/rclone/box<nr>.env und
+#         verify-box<nr>.env, Dienste polder-storagebox@box<nr> (Daten) und polder-storagebox@verify-box<nr> (Prüf-Mount)
+#   SMB:  /etc/polder/storagebox-<nr>.cred (Zugangsdaten, 0600 root) und die Units
+#         mnt-storagebox\x2d<nr>.mount/.automount (Daten), mnt-storagebox\x2dverify\x2d<nr>.mount/.automount (Prüf-Mount)
+#   Mountpunkte /mnt/storagebox-<nr> (schreibend) und /mnt/storagebox-verify-<nr> (ro, ohne Cache)
+#   /etc/polder/storageboxes.d/box<nr>.conf                  für Watchdog, Healthcheck und storage:register --conf
+#   Marker, data/ und restic/ auf der Box; Eintrag im Speicherpool (polder storage:register).
+set -euo pipefail
+
+# shellcheck source=../lib/polder-i18n.sh
+. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/polder-i18n.sh"
+
+SCRIPT=$(readlink -f "${BASH_SOURCE[0]}")
+DEPLOY_DIR=$(cd "$(dirname "$SCRIPT")/.." && pwd)
+# shellcheck source=../lib/polder-storage.sh
+. "$DEPLOY_DIR/lib/polder-storage.sh"
+# shellcheck source=../lib/polder-php.sh
+. "$DEPLOY_DIR/lib/polder-php.sh"
+POLDER_BIN="${POLDER_BIN:-/opt/polder/server/bin/polder}"
+CONF_DIR=/etc/polder/storageboxes.d
+STATE_DIR=/run/polder
+
+if [[ -t 1 ]]; then
+    C_RED=$'\e[31m'; C_GRN=$'\e[32m'; C_YEL=$'\e[33m'; C_OFF=$'\e[0m'
+else
+    C_RED=''; C_GRN=''; C_YEL=''; C_OFF=''
+fi
+info() { printf '%s[ ok ]%s %s\n' "$C_GRN" "$C_OFF" "$*"; }
+warn() { printf '%s[warn]%s %s\n' "$C_YEL" "$C_OFF" "$*" >&2; }
+die()  { printf '%s[FEHLER]%s %s\n' "$C_RED" "$C_OFF" "$*" >&2; exit 1; }
+
+usage() {
+    msg sadd_usage_text "${0##*/}" "${0##*/}" >&2
+    exit 2
+}
+
+(($# == 3)) || usage
+NR=$1 HOST=$2 BOX_USER=$3
+[[ $NR =~ ^[1-9][0-9]{0,3}$ ]] || die "$(msg sadd_usage_1 "$NR")"
+((NR >= 2)) || die "$(msg sadd_usage_2)"
+[[ $HOST =~ ^[A-Za-z0-9.-]+$ ]] || die "$(msg sadd_usage_3 "$HOST")"
+[[ $BOX_USER =~ ^[A-Za-z0-9_-]+$ ]] || die "$(msg sadd_usage_4 "$BOX_USER")"
+[[ $EUID -eq 0 ]] || die "$(msg sadd_usage_5)"
+id polder >/dev/null 2>&1 || die "$(msg sadd_usage_6)"
+[[ -x $POLDER_BIN ]] || die "$(msg sadd_usage_7 "$POLDER_BIN")"
+# Transport: wie Box 1, sofern nicht vorgegeben
+TRANSPORT=${STORAGEBOX_TRANSPORT:-}
+if [[ -z $TRANSPORT ]]; then
+    if lsb_is_sftp data; then TRANSPORT=sftp; else TRANSPORT=smb; fi
+fi
+[[ $TRANSPORT == sftp || $TRANSPORT == smb ]] || die "$(msg sadd_usage_8)"
+if [[ $TRANSPORT == smb ]]; then
+    command -v mount.cifs >/dev/null 2>&1 || die "$(msg sadd_usage_9)"
+else
+    [[ -x /usr/bin/fusermount3 ]] || die "$(msg sadd_usage_10)"
+    lsb_version_ge "$(lsb_rclone_version || true)" "$LSB_RCLONE_MIN" 2>/dev/null \
+        || die "$(msg sadd_usage_11)"
+fi
+INST=box$NR
+VINST=verify-box$NR
+
+NAME="box$NR"
+MOUNT=/mnt/storagebox-$NR
+VERIFY_MOUNT=/mnt/storagebox-verify-$NR
+MARKER=$MOUNT/.polder-mount-marker
+CRED=/etc/polder/storagebox-$NR.cred
+CONF=$CONF_DIR/$NAME.conf
+STATE_FILE=$STATE_DIR/storage-$NR.state
+VERIFY_STATE_FILE=$STATE_DIR/verify-$NR.state
+MOUNT_UNIT=$(systemd-escape -p --suffix=mount "$MOUNT")
+AUTOMOUNT_UNIT=$(systemd-escape -p --suffix=automount "$MOUNT")
+VERIFY_MOUNT_UNIT=$(systemd-escape -p --suffix=mount "$VERIFY_MOUNT")
+VERIFY_AUTOMOUNT_UNIT=$(systemd-escape -p --suffix=automount "$VERIFY_MOUNT")
+
+# Wert aus einer KEY=VALUE-Datei (ohne sie zu sourcen)
+conf_get() {
+    local file=$1 key=$2 line val
+    line=$(grep -E "^${key}=" "$file" 2>/dev/null | tail -n 1 || true)
+    val=${line#*=}; val=${val%\"}; val=${val#\"}
+    printf '%s' "$val"
+}
+
+# Bereits eine andere Box unter dieser Nummer?
+if [[ -f $CONF ]]; then
+    old="$(conf_get "$CONF" USER)@$(conf_get "$CONF" HOST)"
+    if [[ $old != "$BOX_USER@$HOST" ]]; then
+        die "$(msg sadd_conf_get_1 "$NR" "$old" "$CONF")"
+    fi
+    info "$(msg sadd_conf_get_2 "$NR")"
+fi
+# Derselbe Account darf nicht zweimal eingebunden werden (zwei Boxen auf denselben Daten)
+for f in "$CONF_DIR"/box*.conf; do
+    [[ -f $f && $f != "$CONF" ]] || continue
+    if [[ "$(conf_get "$f" USER)@$(conf_get "$f" HOST)" == "$BOX_USER@$HOST" ]]; then
+        die "$(msg sadd_conf_get_3 "$BOX_USER" "$HOST" "$(conf_get "$f" NAME)" "$f")"
+    fi
+done
+if grep -qs "^What=//${HOST}/${BOX_USER}\(/\|$\)" /etc/systemd/system/mnt-storagebox.mount \
+    || [[ $(lsb_conf_get "$(lsb_env_file data)" RCLONE_SFTP_USER)@$(lsb_conf_get "$(lsb_env_file data)" RCLONE_SFTP_HOST) == "$BOX_USER@$HOST" ]]; then
+    die "$(msg sadd_conf_get_4 "$BOX_USER" "$HOST")"
+fi
+
+# Freigabe wie bei install.sh: Sub-Account → Freigabe = Account, Wurzel = Basisverzeichnis (polder)
+SHARE=${STORAGEBOX_SHARE:-}
+DATA_SUB=${STORAGEBOX_DATA_SUBDIR-}
+if [[ -z $SHARE ]]; then
+    if [[ $BOX_USER == *-sub* ]]; then
+        SHARE=$BOX_USER
+    else
+        SHARE=backup
+        DATA_SUB=${STORAGEBOX_DATA_SUBDIR-polder}
+        warn "$(msg sadd_conf_get_5 "$BOX_USER")"
+    fi
+fi
+WHAT="//${HOST}/${SHARE}${DATA_SUB:+/$DATA_SUB}"
+
+# --- Zugangsdaten -------------------------------------------------------------
+if [[ $TRANSPORT == sftp ]]; then
+    # Host-Schlüssel abgleichen, Schlüsselpaar anlegen, per install-ssh-key hinterlegen (Passwort aus
+    # STORAGEBOX_PASSWORD, sonst aus einer vorhandenen SMB-Zugangsdatei, sonst Abfrage)
+    LSB_PASSWORD=${STORAGEBOX_PASSWORD:-} lsb_setup_access "$HOST" "$BOX_USER" "$CRED" \
+        || die "$(msg sadd_conf_get_6 "$BOX_USER")"
+    unset STORAGEBOX_PASSWORD
+    info "$(msg sadd_conf_get_7 "$BOX_USER" "$HOST" "$(lsb_key_file "$BOX_USER")")"
+elif [[ -z ${STORAGEBOX_PASSWORD:-} ]] && grep -qx "username=$BOX_USER" "$CRED" 2>/dev/null; then
+    info "$(msg sadd_conf_get_8 "$CRED")"
+else
+    if [[ -z ${STORAGEBOX_PASSWORD:-} ]]; then
+        [[ -t 0 ]] || die "$(msg sadd_conf_get_9)"
+        read -r -s -p "$(msg sadd_pw_prompt "$BOX_USER" "$HOST")" STORAGEBOX_PASSWORD; printf '\n'
+        read -r -s -p "$(msg sadd_pw_repeat)" pw2; printf '\n'
+        [[ $STORAGEBOX_PASSWORD == "$pw2" ]] || die "$(msg sadd_conf_get_10)"
+        unset pw2
+    fi
+    [[ -n $STORAGEBOX_PASSWORD ]] || die "$(msg sadd_conf_get_11)"
+    if [[ ! $STORAGEBOX_PASSWORD =~ ^[A-Za-z0-9]+$ ]]; then
+        warn "$(msg sadd_conf_get_12)"
+    fi
+    tmp=$(mktemp)
+    chmod 0600 "$tmp"
+    printf 'username=%s\npassword=%s\n' "$BOX_USER" "$STORAGEBOX_PASSWORD" > "$tmp"
+    install -m 0600 -o root -g root "$tmp" "$CRED"
+    rm -f "$tmp"
+    unset STORAGEBOX_PASSWORD
+    info "Zugangsdaten gespeichert: $CRED (0600 root)"
+fi
+
+# Unterordner (nur Haupt-Account bzw. STORAGEBOX_DATA_SUBDIR): einmalig über die Freigabe-Wurzel anlegen
+if [[ $TRANSPORT == smb && -n $DATA_SUB ]] && ! findmnt -n -t cifs "$MOUNT" >/dev/null 2>&1; then
+    tmpd=$(mktemp -d /run/polder-share.XXXXXX)
+    if ! mount -t cifs "//${HOST}/${SHARE}" "$tmpd" -o "vers=3.1.1,seal,credentials=$CRED,iocharset=utf8,nobrl,nosuid,nodev,noexec"; then
+        rmdir "$tmpd"
+        die "$(msg sadd_conf_get_13 "${HOST}" "${SHARE}")"
+    fi
+    mkdir -p "$tmpd/$DATA_SUB"
+    umount "$tmpd"
+    rmdir "$tmpd"
+fi
+
+# --- Mountpunkte und Units ------------------------------------------------------
+# Mountpunkt unbeschreibbar, solange nichts eingebunden ist (nichts landet versehentlich auf der lokalen Platte)
+for mp in "$MOUNT" "$VERIFY_MOUNT"; do
+    mkdir -p "$mp"
+    if ! findmnt -n "$mp" >/dev/null 2>&1; then
+        chattr +i "$mp" 2>/dev/null || warn "$(msg sadd_conf_get_14 "$mp")"
+    fi
+done
+
+if [[ $TRANSPORT == smb ]]; then
+    # Rückweg von SFTP: rclone-Dienste dieser Box stoppen und ihre Konfiguration beiseitelegen
+    for inst in "$INST" "$VINST"; do
+        if lsb_is_sftp "$inst"; then
+            systemctl disable --now "$(lsb_unit "$inst")" >/dev/null 2>&1 || true
+            timeout -k 2 15 fusermount3 -uz "$(lsb_conf_get "$(lsb_env_file "$inst")" MOUNT_POINT /nonexistent)" >/dev/null 2>&1 || true
+            mkdir -p "$LSB_RCLONE_DIR/disabled"
+            mv -f "$(lsb_env_file "$inst")" "$LSB_RCLONE_DIR/disabled/"
+        fi
+    done
+    # Units aus den Vorlagen von Box 1: gleiche Optionen, nur Quelle, Ziel, Zugangsdatei und Beschreibung anders
+    render_unit() {
+        local src=$1 dst=$2 where=$3 desc=$4 tmp
+        tmp=$(mktemp)
+        {
+            printf '# Von polder-storage-add erzeugt (Storage Box %s) aus %s – Optionen wie bei Box 1.\n' "$NR" "${src##*/}"
+            # Kopfkommentar der Vorlage (beschreibt Box 1) weglassen
+            sed -e '1,/^\[Unit\]/{/^#/d}' \
+                -e "s|^What=.*|What=${WHAT}|" \
+                -e "s|^Where=.*|Where=${where}|" \
+                -e "s|credentials=[^,]*|credentials=${CRED}|" \
+                -e "s|^Description=.*|Description=${desc}|" \
+                "$src"
+        } > "$tmp"
+        install -m 0644 -o root -g root "$tmp" "/etc/systemd/system/$dst"
+        rm -f "$tmp"
+    }
+    render_unit "$DEPLOY_DIR/systemd/mnt-storagebox.mount" "$MOUNT_UNIT" "$MOUNT" "Hetzner Storage Box $NR (SMB 3.1.1, encrypted)"
+    render_unit "$DEPLOY_DIR/systemd/mnt-storagebox.automount" "$AUTOMOUNT_UNIT" "$MOUNT" "Automount Hetzner Storage Box $NR"
+    render_unit "$DEPLOY_DIR/systemd/mnt-storagebox-verify.mount" "$VERIFY_MOUNT_UNIT" "$VERIFY_MOUNT" "Hetzner Storage Box $NR, verification (read-only, no cache)"
+    render_unit "$DEPLOY_DIR/systemd/mnt-storagebox-verify.automount" "$VERIFY_AUTOMOUNT_UNIT" "$VERIFY_MOUNT" "Automount Hetzner Storage Box $NR, Verifikation"
+    systemctl daemon-reload
+    info "Units angelegt: $MOUNT_UNIT, $AUTOMOUNT_UNIT, $VERIFY_MOUNT_UNIT, $VERIFY_AUTOMOUNT_UNIT"
+
+    for mp in "$MOUNT" "$VERIFY_MOUNT"; do
+        src=$(findmnt -n -t cifs -o SOURCE "$mp" 2>/dev/null | head -n 1 || true)
+        if [[ -n $src && ${src,,} != "${WHAT,,}" ]]; then
+            die "$(msg sadd_conf_get_15 "$mp" "$src" "$WHAT" "$mp")"
+        fi
+    done
+    systemctl enable --now "$AUTOMOUNT_UNIT" "$VERIFY_AUTOMOUNT_UNIT"
+
+else
+    # SFTP: zwei rclone-Instanzen wie bei Box 1 (Vorlagen deploy/rclone/data.env und verify.env)
+    for mp in "$MOUNT" "$VERIFY_MOUNT"; do
+        case $(lsb_mount_fstype "$mp" || true) in
+            cifs | autofs) die "$(msg sadd_conf_get_16 "$mp" "$mp")" ;;
+        esac
+    done
+    lsb_write_env "$DEPLOY_DIR/rclone/data.env" "$INST" "$HOST" "$BOX_USER" "$DATA_SUB" "$MOUNT" "$(id -u polder)" "$(id -g polder)" \
+        || die "$(msg sadd_conf_get_17 "$INST")"
+    changed_data=$LSB_CHANGED
+    lsb_write_env "$DEPLOY_DIR/rclone/verify.env" "$VINST" "$HOST" "$BOX_USER" "$DATA_SUB" "$VERIFY_MOUNT" "$(id -u polder)" "$(id -g polder)" \
+        || die "$(msg sadd_conf_get_18 "$VINST")"
+    changed_verify=$LSB_CHANGED
+    install -m 0644 -o root -g root "$DEPLOY_DIR/systemd/polder-storagebox@.service" /etc/systemd/system/polder-storagebox@.service
+    systemctl daemon-reload
+    if [[ -n $DATA_SUB ]]; then
+        lsb_rclone_env "$INST" mkdir ":sftp:$DATA_SUB" || die "$(msg sadd_conf_get_19 "$DATA_SUB")"
+    fi
+    for inst in "$INST" "$VINST"; do
+        unit=$(lsb_unit "$inst")
+        systemctl enable "$unit" >/dev/null 2>&1
+        systemctl reset-failed "$unit" 2>/dev/null || true
+        if { [[ $inst == "$INST" ]] && ((changed_data)); } || { [[ $inst == "$VINST" ]] && ((changed_verify)); }; then
+            systemctl restart "$unit" || true
+        else
+            systemctl start "$unit" || true
+        fi
+    done
+    info "$(msg sadd_conf_get_20 "$(lsb_unit "$INST")" "$(lsb_unit "$VINST")" "$LSB_RCLONE_DIR" "$INST" "$VINST")"
+fi
+
+# Mount auslösen und prüfen (SMB: 3.1.1 mit seal; SFTP: rclone-Mount steht)
+trigger_mount() {
+    local label=$1 mp=$2 unit=$3 i opts
+    if [[ $TRANSPORT == sftp ]]; then
+        if ! lsb_wait_fuse "$mp" 60; then
+            journalctl -u "$unit" -n 20 --no-pager || true
+            die "$(msg sadd_trigger_mount_1 "$label")"
+        fi
+        info "$label eingebunden: $mp (SFTP, $unit)"
+        return 0
+    fi
+    timeout 60 ls "$mp" >/dev/null 2>&1 || true
+    for ((i = 0; i < 40; i++)); do
+        findmnt -n -t cifs "$mp" >/dev/null 2>&1 && break
+        sleep 1
+    done
+    if ! findmnt -n -t cifs "$mp" >/dev/null 2>&1; then
+        journalctl -u "$unit" -n 20 --no-pager || true
+        die "$(msg sadd_trigger_mount_2 "$label")"
+    fi
+    opts=$(findmnt -n -t cifs -o OPTIONS "$mp" | head -n 1)
+    [[ $opts == *seal* ]] || warn "$(msg sadd_trigger_mount_3 "$label")"
+    [[ $opts == *vers=3.1.1* ]] || warn "$(msg sadd_trigger_mount_4 "$label")"
+    info "$label eingebunden: $(findmnt -n -t cifs -o SOURCE "$mp" | head -n 1)"
+}
+if [[ $TRANSPORT == sftp ]]; then
+    DATA_UNIT=$(lsb_unit "$INST") VERIFY_UNIT=$(lsb_unit "$VINST")
+else
+    DATA_UNIT=$MOUNT_UNIT VERIFY_UNIT=$VERIFY_MOUNT_UNIT
+fi
+
+trigger_mount "Daten-Mount Box $NR" "$MOUNT" "$DATA_UNIT"
+if [[ ! -f $MARKER ]]; then
+    printf 'Polder mount marker (box %s) – do not delete. Created %s UTC\n' "$NR" "$(date -u '+%F %T')" > "$MARKER"
+    info "Marker angelegt: $MARKER"
+fi
+# data/ und restic/ (Besitzer polder über die Mount-Optionen uid/gid)
+mkdir -p "$MOUNT/data" "$MOUNT/restic"
+probe="$MOUNT/.install-probe.$$"
+printf 'probe\n' > "$probe" || die "Schreibtest auf Box $NR fehlgeschlagen"
+[[ $(cat "$probe") == probe ]] || die "Lesetest auf Box $NR fehlgeschlagen"
+rm -f "$probe"
+info "$(msg sadd_trigger_mount_5)"
+
+trigger_mount "Verifikations-Mount Box $NR" "$VERIFY_MOUNT" "$VERIFY_UNIT"
+[[ -f $VERIFY_MOUNT/.polder-mount-marker ]] || die "$(msg sadd_trigger_mount_6)"
+if touch "$VERIFY_MOUNT/.write-test.$$" 2>/dev/null; then
+    rm -f "$VERIFY_MOUNT/.write-test.$$"
+    die "$(msg sadd_trigger_mount_7 "$NR")"
+fi
+info "$(msg sadd_trigger_mount_8)"
+
+# --- Konfiguration für Watchdog, Healthcheck und storage:register --conf ------------
+install -d -m 0750 -o root -g polder "$CONF_DIR"
+tmp=$(mktemp)
+[[ $TRANSPORT == sftp ]] && WHAT="sftp://$BOX_USER@$HOST:$LSB_SFTP_PORT/$DATA_SUB"
+cat > "$tmp" <<EOF
+# Polder – Storage Box $NR (von polder-storage-add geschrieben, $(date -u '+%F %T') UTC)
+NR=$NR
+NAME=$NAME
+HOST=$HOST
+USER=$BOX_USER
+TRANSPORT=$TRANSPORT
+WHAT=$WHAT
+MOUNT=$MOUNT
+VERIFY_MOUNT=$VERIFY_MOUNT
+MARKER=$MARKER
+STATE_FILE=$STATE_FILE
+VERIFY_STATE_FILE=$VERIFY_STATE_FILE
+EOF
+if [[ $TRANSPORT == sftp ]]; then
+    printf 'SERVICE=%s\nVERIFY_SERVICE=%s\n' "$(lsb_unit "$INST")" "$(lsb_unit "$VINST")" >> "$tmp"
+else
+    printf 'MOUNT_UNIT=%s\nAUTOMOUNT_UNIT=%s\nVERIFY_MOUNT_UNIT=%s\nVERIFY_AUTOMOUNT_UNIT=%s\n' \
+        "$MOUNT_UNIT" "$AUTOMOUNT_UNIT" "$VERIFY_MOUNT_UNIT" "$VERIFY_AUTOMOUNT_UNIT" >> "$tmp"
+fi
+install -m 0640 -o root -g polder "$tmp" "$CONF"
+rm -f "$tmp"
+info "Konfiguration geschrieben: $CONF"
+
+# Watchdog neu starten, damit er die neue Box überwacht; kurz auf den ersten Zustand warten
+# (POLDER_STORAGE_ADD_QUIET=1: install.sh storage-migrate startet ihn selbst am Ende)
+if [[ ${POLDER_STORAGE_ADD_QUIET:-0} == 1 ]]; then
+    info "$(msg sadd_trigger_mount_9)"
+elif systemctl is-enabled --quiet polder-storage-watchdog.service 2>/dev/null; then
+    systemctl restart polder-storage-watchdog.service
+    for ((i = 0; i < 20; i++)); do
+        [[ -f $STATE_FILE && -f $VERIFY_STATE_FILE ]] && break
+        sleep 1
+    done
+    if [[ $(head -c 2 "$STATE_FILE" 2>/dev/null) == ok ]]; then
+        info "$(msg sadd_trigger_mount_10 "$NR")"
+    else
+        warn "$(msg sadd_trigger_mount_11 "$NR" "$(cat "$STATE_FILE" 2>/dev/null || echo 'kein Zustand')")"
+    fi
+else
+    warn "$(msg sadd_trigger_mount_12)"
+fi
+
+# --- Im Speicherpool eintragen -----------------------------------------------------
+(cd / && runuser -u polder -- "$POLDER_BIN" storage:register --name="$NAME" --id="$NR" --data-dir="$MOUNT" \
+    --verify-dir="$VERIFY_MOUNT" --marker="$MARKER" --state-file="$STATE_FILE" --verify-state-file="$VERIFY_STATE_FILE") \
+    || die "storage:register fehlgeschlagen"
+(cd / && runuser -u polder -- "$POLDER_BIN" storage:list) || true
+
+# --- PHP-FPM: Dateien der Box lesen dürfen (open_basedir) ---------------------------
+# Ohne Eintrag liefert die API Originale/Dateien dieser Box nicht aus. deploy/php/polder.conf enthält die
+# Boxen 2–9; ältere Installationen bzw. höhere Nummern bekommen den Pfad hier ergänzt.
+PHPV=$(polder_php_version cli)
+POOL=/etc/php/$PHPV/fpm/pool.d/polder.conf
+if [[ -f $POOL ]] && grep -q '^php_admin_value\[open_basedir\]' "$POOL" \
+    && ! grep -Eq "^php_admin_value\[open_basedir\].*[=:] *$MOUNT/(:|$)" "$POOL"; then
+    cp -p "$POOL" "$POOL.polder-storage-add.bak"
+    sed -i "s|^\(php_admin_value\[open_basedir\] *= *.*[^[:space:]]\)[[:space:]]*$|\1:$MOUNT/|" "$POOL"
+    if "php-fpm$PHPV" -t >/dev/null 2>&1; then
+        rm -f "$POOL.polder-storage-add.bak"
+        systemctl reload "php$PHPV-fpm.service"
+        info "$(msg sadd_trigger_mount_13 "$MOUNT")"
+    else
+        mv -f "$POOL.polder-storage-add.bak" "$POOL"
+        warn "$(msg sadd_trigger_mount_14 "$POOL" "$MOUNT" "$PHPV")"
+    fi
+    if ((NR > 9)); then
+        warn "$(msg sadd_trigger_mount_15 "$NR" "$NR")"
+    fi
+fi
+
+# --- rest-server für die Geräte-Backups auf dieser Box ------------------------------
+printf 'RESTIC_DIR=%s/restic\nPORT=%s\n' "$MOUNT" "$((8100 + NR))" > "/etc/polder/rest-server-$NR.env"
+chown root:polder "/etc/polder/rest-server-$NR.env"
+chmod 0640 "/etc/polder/rest-server-$NR.env"
+mkdir -p "/etc/systemd/system/polder-rest-server@$NR.service.d"
+printf '[Unit]\nRequiresMountsFor=%s\nAfter=%s\nWants=%s\n' "$MOUNT" "$(lsb_unit "$INST")" "$(lsb_unit "$INST")" \
+    > "/etc/systemd/system/polder-rest-server@$NR.service.d/storagebox.conf"
+systemctl daemon-reload
+if [[ -x /usr/local/bin/rest-server ]]; then
+    systemctl enable --now "polder-rest-server@$NR.service" || warn "$(msg sadd_trigger_mount_16 "$NR" "$NR")"
+else
+    warn "$(msg sadd_trigger_mount_17 "$NR")"
+fi
+
+printf '\n'
+info "$(msg sadd_trigger_mount_18 "$NR")"
+msg sadd_hint_lock "$POLDER_BIN" "$NAME"
+msg sadd_hint_check
+msg sadd_hint_snap
+if [[ $TRANSPORT == sftp ]]; then
+    printf '  Transport:           SFTP (%s, %s)\n' "$(lsb_unit "$INST")" "$(lsb_unit "$VINST")"
+else
+    printf '  Transport:           SMB (%s, %s)\n' "$MOUNT_UNIT" "$VERIFY_MOUNT_UNIT"
+fi

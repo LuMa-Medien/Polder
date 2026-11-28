@@ -1,0 +1,38 @@
+#!/usr/sbin/nft -f
+# Polder – Host-Firewall (nftables)
+# Zielort: /etc/nftables.d/polder.nft  (eingebunden von /etc/nftables.conf)
+# Eingehend erlaubt: SSH (22), HTTP (80), HTTPS (443), ICMP, bereits aufgebaute Verbindungen.
+# Ausgehend ist alles erlaubt (Storage Box per SMB/445, Google, FCM, SMTP, apt …).
+#
+# Die Tabelle wird idempotent ersetzt, ohne andere Tabellen anzufassen
+# (fail2ban legt seine eigene Tabelle an, daher KEIN "flush ruleset").
+table inet polder
+delete table inet polder
+
+table inet polder {
+    chain input {
+        type filter hook input priority filter; policy drop;
+
+        ct state invalid drop
+        ct state { established, related } accept
+        iif "lo" accept
+
+        # ICMPv4 (Ping, Pfad-MTU) mit Ratenbegrenzung
+        ip protocol icmp icmp type { echo-request, destination-unreachable, time-exceeded, parameter-problem } limit rate 20/second burst 50 packets accept
+        # ICMPv6 wird für Nachbarerkennung und Router-Advertisements zwingend gebraucht
+        meta l4proto ipv6-icmp accept
+
+        # DHCP-Antworten (Hetzner Cloud vergibt die IPv4-Adresse per DHCP)
+        udp sport 67 udp dport 68 accept
+
+        tcp dport { 22, 80, 443 } ct state new accept
+    }
+
+    chain forward {
+        type filter hook forward priority filter; policy drop;
+    }
+
+    chain output {
+        type filter hook output priority filter; policy accept;
+    }
+}

@@ -1,0 +1,61 @@
+# Worker-Template. Instanzen: storage, media, packs, maintenance, import
+#   systemctl enable --now polder-worker@storage
+# Die storage-/packs-/maintenance-Instanzen hängen zusätzlich vom Storage-Box-Mount ab
+# (Drop-ins in polder-worker@<name>.service.d/).
+[Unit]
+Description=Polder Worker (%i)
+Documentation=file:///opt/polder/docs/BETRIEB.md
+After=postgresql.service network-online.target
+Wants=postgresql.service
+# Alarm, wenn die Unit dauerhaft scheitert (Absturzschleife)
+OnFailure=polder-alert@%n.service
+StartLimitIntervalSec=600
+StartLimitBurst=20
+
+[Service]
+Type=simple
+User=polder
+Group=polder
+UMask=0007
+WorkingDirectory=/opt/polder/server
+# Große Arbeitsdateien (ffmpeg, libvips, ZIP) auf die SSD statt in ein evtl. RAM-basiertes /tmp
+Environment=TMPDIR=/var/lib/polder/spool/tmp
+ExecStart=/usr/bin/php /opt/polder/server/bin/polder worker:run %i
+Restart=always
+RestartSec=5
+# Der Worker behandelt SIGTERM sauber (beendet den laufenden Job)
+KillSignal=SIGTERM
+TimeoutStopSec=120
+
+# Härtung
+NoNewPrivileges=yes
+# "full" statt "strict": /usr, /boot und /etc sind read-only, /var und /mnt bleiben beschreibbar.
+# Mit "strict" müsste /mnt/storagebox in ReadWritePaths= stehen; dann braucht schon der Start der
+# Unit die Box (Namespace-Aufbau triggert den Automount), und ein Worker-(Neu-)Start bei
+# ausgefallener Box scheitert mit 226/NAMESPACE bis zum Start-Limit. Der Worker soll stattdessen
+# laufen und pausieren.
+ProtectSystem=full
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+# Bewusst KEIN ProtectKernelTunables=yes: Das macht /proc/sys read-only, und bubblewrap kann dann in
+# der User-Namespace kein neues /proc mounten ("Can't mount proc ... Operation not permitted").
+# Alle Medienwerkzeuge der Worker würden scheitern.
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+# AF_NETLINK und RestrictNamespaces: bubblewrap (Medienwerkzeuge, MEDIA_TOOL_SANDBOX=bwrap)
+# legt unprivilegiert eigene Namespaces an (--unshare-all) und richtet darin das Loopback ein.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictNamespaces=user mnt pid net ipc uts cgroup
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+[Install]
+WantedBy=multi-user.target

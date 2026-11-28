@@ -1,0 +1,44 @@
+#!/bin/bash
+# Nach dem Kopieren: Dienst einrichten, Autostart der App für den Benutzer einschalten, App öffnen.
+# Läuft als root. Der Benutzer, der die App benutzt, ist der an der Konsole angemeldete.
+SUPPORT="/Library/Application Support/Polder Agent"
+APP="/Applications/Polder.app"
+LOG="/var/log/polder-install.log"
+
+log() { printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >>"$LOG" 2>/dev/null || true; }
+log "postinstall started"
+
+# unsignierte, aus dem Netz geladene Dateien: Quarantäne-Kennzeichen entfernen, damit macOS sie nicht nochmals sperrt
+/usr/bin/xattr -dr com.apple.quarantine "$APP" "$SUPPORT" >/dev/null 2>&1 || true
+
+# Benutzer an der Konsole (nicht root, nicht die Anmeldemaske)
+CONSOLE_USER="$(/usr/bin/stat -f%Su /dev/console 2>/dev/null)"
+if [ -z "$CONSOLE_USER" ] || [ "$CONSOLE_USER" = "root" ] || [ "$CONSOLE_USER" = "loginwindow" ]; then
+  CONSOLE_USER=""
+fi
+
+if [ -n "$CONSOLE_USER" ]; then
+  log "app user: $CONSOLE_USER"
+  "$SUPPORT/polder-agent" install-service --gui-user "$CONSOLE_USER" >>"$LOG" 2>&1
+else
+  log "no signed-in user detected - service installed without --gui-user"
+  "$SUPPORT/polder-agent" install-service >>"$LOG" 2>&1
+fi
+rc=$?
+if [ $rc -ne 0 ]; then
+  log "install-service failed (code $rc)"
+  echo "Polder Agent could not be set up (see $LOG)" >&2
+  exit $rc
+fi
+
+if [ -n "$CONSOLE_USER" ]; then
+  UID_NUM="$(/usr/bin/id -u "$CONSOLE_USER" 2>/dev/null)"
+  # Autostart (Login-Item als LaunchAgent des Benutzers) – im Namen des Benutzers, damit Besitzer und Pfad stimmen
+  /bin/launchctl asuser "$UID_NUM" /usr/bin/sudo -u "$CONSOLE_USER" \
+    "$APP/Contents/MacOS/Polder" --enable-autostart >>"$LOG" 2>&1 || log "autostart could not be set up"
+  # App öffnen
+  /bin/launchctl asuser "$UID_NUM" /usr/bin/sudo -u "$CONSOLE_USER" /usr/bin/open "$APP" >>"$LOG" 2>&1 || log "app could not be opened"
+fi
+
+log "postinstall finished"
+exit 0

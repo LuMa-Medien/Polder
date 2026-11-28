@@ -1,0 +1,11 @@
+#!/bin/bash
+# Vor dem Kopieren: laufenden Dienst und laufende Oberfläche beenden (Update). Fehler sind hier unkritisch.
+SUPPORT="/Library/Application Support/Polder Agent"
+
+if [ -x "$SUPPORT/polder-agent" ]; then
+  # launchd-Daemon entladen; Konfiguration und Kopplung bleiben erhalten
+  /bin/launchctl bootout system/com.lumamedien.polder.agent >/dev/null 2>&1 || true
+fi
+/usr/bin/pkill -x "Polder" >/dev/null 2>&1 || true
+sleep 1
+exit 0

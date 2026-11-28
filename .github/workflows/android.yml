@@ -1,0 +1,37 @@
+name: Android (Tests)
+
+# Nur Prüfungen (Unit-Tests, Debug-Build ohne Signatur-Secrets). Die App baut jede Installation selbst mit eigenem
+# Signaturschlüssel (deploy/bin/polder-build-clients); dieser Workflow veröffentlicht keine APKs.
+on:
+  push:
+    paths:
+      - "android/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Tests und Debug-Build
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon --continue testDebugUnitTest assembleDebug 2>&1 | tee build.log
+      - name: Fehlerübersicht
+        if: failure()
+        run: |
+          grep -E '^(e: |w: .*error)|error:|FAILED|What went wrong' -A3 build.log | grep -v '^w: ' | head -300 || true

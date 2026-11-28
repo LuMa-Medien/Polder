@@ -1,0 +1,777 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- English (default / fallback). German: values-de. app_name comes from build.gradle.kts (resValue per build type) -->
+
+    <!-- General -->
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="back">Back</string>
+    <string name="save">Save</string>
+    <string name="later">Later</string>
+    <string name="refresh">Refresh</string>
+    <string name="cd_favorite">Favorite</string>
+
+    <!-- Navigation -->
+    <string name="nav_pictures">Photos</string>
+    <string name="nav_albums">Albums</string>
+    <string name="nav_menu">Menu</string>
+    <string name="nav_videos">Videos</string>
+    <string name="nav_favorites">Favorites</string>
+    <string name="nav_files">Files</string>
+
+    <!-- Sign-in -->
+    <string name="login_title">Polder</string>
+    <string name="login_text">Photos, files and backups on your own server.</string>
+    <string name="login_button">Sign in with Google</string>
+    <string name="login_server_text">Photos, files and backups on your own server. Enter the address of your Polder server.</string>
+    <string name="login_server_hint">Server address, e.g. polder.example.org</string>
+    <string name="login_connect">Connect</string>
+    <string name="login_name">Name (optional)</string>
+    <string name="login_email">Email address</string>
+    <string name="login_password">Password</string>
+    <string name="login_password_new">Password (at least 10 characters)</string>
+    <string name="login_password_button">Sign in</string>
+    <string name="login_register">Create account</string>
+    <string name="login_create_account">Create a new account</string>
+    <string name="login_have_account">I already have an account</string>
+    <string name="login_change_server">Choose a different server</string>
+    <string name="pending_title">Account awaiting approval</string>
+    <string name="pending_text">Your account has been created and still needs to be approved. Once that has happened, you can use the app.</string>
+    <string name="pending_still">Not approved yet.</string>
+    <string name="pending_recheck">Check again</string>
+    <string name="other_account">Use a different account</string>
+    <string name="blocked_title">Account blocked</string>
+    <string name="blocked_text">This account has been blocked. Please contact the operator.</string>
+    <string name="logout">Sign out</string>
+    <string name="logout_text">Keep the locally stored data (previews, overview)? Your photos and videos on this device are kept in any case.</string>
+    <string name="logout_keep">Sign out, keep data</string>
+    <string name="logout_delete">Sign out and delete data</string>
+
+    <!-- Permissions -->
+    <string name="permissions_title">Access to photos and videos</string>
+    <string name="permissions_text">Polder backs up your photos and videos. To do so, the app needs access to your media and to the location data in your media (otherwise Android strips the GPS data), and it may show notifications about backup progress.</string>
+    <string name="permissions_grant">Allow access</string>
+    <string name="permissions_battery_title">Backup in the background</string>
+    <string name="permissions_battery_text">To keep the backup running in the background instead of being stopped after a few minutes, exclude Polder from battery optimization. On Samsung devices, also choose \"Unrestricted\" in the app\'s battery settings.</string>
+    <string name="manage_media_required_title">Permission required</string>
+    <string name="manage_media_required_text">Polder needs the \"Manage media\" permission. With it, the app can remove or manage photos and videos on the device after backup without asking each time (they stay in Polder and first go to the device\'s trash). Without this permission the app cannot be used.</string>
+    <string name="manage_media_required_howto">Tap \"Grant permission\" and turn on \"Allow access to manage media\" for Polder in the Android settings. The app then continues automatically.</string>
+    <string name="manage_media_required_grant">Grant permission</string>
+    <string name="manage_media_notification_title">Polder needs the \"Manage media\" permission</string>
+    <string name="manage_media_notification_text">Backup and \"Free up space\" are paused. Tap here to return to the app and grant the permission.</string>
+
+    <!-- Timeline / selection -->
+    <string name="timeline_empty">No photos or videos yet.</string>
+    <plurals name="selected_count">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+
+    <!-- Actions -->
+    <string name="action_favorite">Favorite</string>
+    <string name="action_share">Share</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_archive">Archive</string>
+    <string name="action_unarchive">Move out of archive</string>
+    <string name="action_save_to_device">Save to device</string>
+    <string name="action_restore">Restore</string>
+    <string name="action_purge">Delete permanently</string>
+    <string name="action_details">Details</string>
+    <string name="action_more">More</string>
+    <string name="action_edit_description">Edit description</string>
+    <string name="action_show_original">Show original</string>
+    <string name="action_show_raw">Show RAW file</string>
+    <string name="action_show_jpeg">Show JPEG</string>
+
+    <!-- Messages -->
+    <plurals name="msg_trashed">
+        <item quantity="one">%1$d item moved to trash</item>
+        <item quantity="other">%1$d items moved to trash</item>
+    </plurals>
+    <plurals name="msg_restored">
+        <item quantity="one">%1$d item restored</item>
+        <item quantity="other">%1$d items restored</item>
+    </plurals>
+    <plurals name="msg_purged">
+        <item quantity="one">%1$d item permanently deleted</item>
+        <item quantity="other">%1$d items permanently deleted</item>
+    </plurals>
+    <string name="msg_trash_emptied">Trash emptied</string>
+    <plurals name="msg_archived">
+        <item quantity="one">%1$d item archived</item>
+        <item quantity="other">%1$d items archived</item>
+    </plurals>
+    <plurals name="msg_unarchived">
+        <item quantity="one">%1$d item moved out of archive</item>
+        <item quantity="other">%1$d items moved out of archive</item>
+    </plurals>
+    <string name="msg_only_backed_up">Only backed-up media can be archived.</string>
+    <string name="msg_cancelled">Cancelled</string>
+    <string name="msg_share_unavailable">Sharing is not possible on this device.</string>
+    <string name="msg_already_on_device">Already on the device.</string>
+    <plurals name="msg_restore_queued">
+        <item quantity="one">%1$d item is being saved to the device</item>
+        <item quantity="other">%1$d items are being saved to the device</item>
+    </plurals>
+    <string name="msg_cache_cleared">Cache cleared</string>
+    <string name="msg_cache_size_restart">The new cache size takes effect the next time the app starts.</string>
+
+    <!-- Errors -->
+    <string name="error_generic">Something went wrong.</string>
+    <string name="error_network">No connection to the server.</string>
+    <string name="error_server">Server error (%1$d).</string>
+    <string name="error_not_found">Not found.</string>
+    <string name="error_rate_limited">Too many requests – please wait a moment.</string>
+    <string name="error_storage_unavailable">Storage is currently unavailable. Polder will try again later.</string>
+    <string name="error_insufficient_storage">The server is currently out of space. Polder will try again later.</string>
+    <string name="error_no_polder_server">No Polder server is running at this address</string>
+    <string name="error_email_taken">An account already exists for this email address</string>
+    <string name="error_too_many_attempts">Too many attempts – please try again later</string>
+    <string name="error_invalid_google_response">Invalid Google response</string>
+    <string name="error_google_not_configured">Google sign-in is not set up.</string>
+    <string name="error_signin_failed">Sign-in failed</string>
+    <string name="error_google_failed">Google sign-in failed: %1$s</string>
+    <string name="error_unexpected_signin">Unexpected sign-in type</string>
+    <string name="error_no_google_login">This server does not offer Google sign-in</string>
+    <string name="error_server_unreachable">Server unreachable: %1$s</string>
+    <string name="error_invalid_credentials">Incorrect email address or password</string>
+    <string name="error_registration_closed">On this server, only an administrator can create new accounts</string>
+    <string name="error_enter_credentials">Please enter your email address and password</string>
+    <string name="error_enter_register">Enter an email address and a password with at least 10 characters</string>
+    <string name="error_connect_failed">Connection failed</string>
+
+    <!-- Albums -->
+    <string name="albums_section_all">All albums</string>
+    <string name="menu_backup">Backup</string>
+    <string name="free_up_section">Free up space</string>
+    <string name="free_up_title">Remove originals from the device</string>
+    <string name="free_up_never">Never</string>
+    <string name="free_up_now_level">Immediately</string>
+    <string name="free_up_days">%1$d days</string>
+    <string name="free_up_favorites">Also delete favorites</string>
+    <string name="free_up_favorites_hint">Off: favorites always stay on the device</string>
+    <string name="free_up_hint">Only photos and videos whose copy in Polder has been verified. They are permanently removed from the device and stay in the cloud. Thumbnails stay on the device.</string>
+    <string name="free_up_hint_trash">Only photos and videos whose copy in Polder has been verified. The originals stay in Polder. Thumbnails stay on the device. Deleted items first go to the device\'s trash and keep using storage there for another 30 days.</string>
+    <string name="free_up_permanent">Delete permanently instead of using trash</string>
+    <string name="free_up_permanent_hint">Removed permanently from the device, stays in the cloud. Off: device trash (keeps using storage for another 30 days)</string>
+    <string name="free_up_permanent_ask_title">Delete permanently instead of using trash?</string>
+    <string name="free_up_permanent_ask_text">\"Free up space\" can now permanently remove originals with a verified copy in Polder from the device – the space is freed immediately, and the photos and videos stay in the cloud. Until now they went to the device\'s trash and kept using storage there for another 30 days. You can change this at any time in the settings.</string>
+    <string name="free_up_permanent_ask_yes">Delete permanently</string>
+    <string name="free_up_permanent_ask_no">Keep using trash</string>
+    <string name="msg_permanent_offline">Cloud unreachable – local copies go to the device\'s trash instead</string>
+    <string name="delete_local_permanent">Permanently remove local copies when deleting</string>
+    <string name="delete_local_permanent_hint">Only with a verified cloud copy: removed permanently from the device instead of going to the device\'s trash. The cloud copy stays in Polder\'s trash for 30 days.</string>
+    <string name="free_up_run">Free up now</string>
+    <string name="free_up_nothing">Nothing to remove right now</string>
+    <string name="free_up_manage_media">Delete without asking</string>
+    <string name="free_up_manage_media_hint">Allow \"Media management\" – otherwise Android asks every time</string>
+    <string name="free_up_notification_title">Free up space</string>
+    <plurals name="free_up_available">
+        <item quantity="one">%1$d original (%2$s) can be removed</item>
+        <item quantity="other">%1$d originals (%2$s) can be removed</item>
+    </plurals>
+    <plurals name="free_up_notification_text">
+        <item quantity="one">%1$d original (%2$s) can be removed from the device – the copy stays in Polder.</item>
+        <item quantity="other">%1$d originals (%2$s) can be removed from the device – the copies stay in Polder.</item>
+    </plurals>
+    <string name="free_up_notification_hint_all_files">With \"Access to all files\", Polder frees up space automatically.</string>
+    <string name="free_up_notification_hint_permanent">With \"Delete permanently instead of using trash\", Polder frees up space automatically.</string>
+    <string name="free_up_notification_hint_both">With \"Delete permanently instead of using trash\" and \"Access to all files\", Polder frees up space automatically.</string>
+    <string name="free_up_done_title">Space freed up</string>
+    <plurals name="free_up_done_text">
+        <item quantity="one">%1$d original (%2$s) automatically removed from the device – the copy stays in Polder.</item>
+        <item quantity="other">%1$d originals (%2$s) automatically removed from the device – the copies stay in Polder.</item>
+    </plurals>
+    <string name="free_up_auto">Free up automatically</string>
+    <string name="free_up_auto_active">Active – \"Access to all files\" is granted, originals are removed in the background without asking</string>
+    <string name="free_up_auto_needs_all_files">Allow \"Access to all files\" – otherwise Polder reminds you by notification at most once a week</string>
+    <string name="free_up_auto_needs_permanent">\"Access to all files\" is granted – automatic only with \"Delete permanently instead of using trash\"</string>
+    <string name="free_up_auto_needs_both">Only with \"Delete permanently instead of using trash\" and \"Access to all files\" – otherwise Polder reminds you at most once a week</string>
+    <string name="battery_hint_title">Backup in the background</string>
+    <string name="battery_hint_text">To keep the backup running in the background, turn off battery optimization for Polder.</string>
+    <string name="battery_hint_action">Allow</string>
+    <string name="battery_hint_samsung">Samsung: In Polder\'s battery settings, choose \"Unrestricted\".</string>
+    <string name="battery_hint_samsung_action">App battery</string>
+    <string name="albums_section_google">Google albums</string>
+    <string name="albums_section_people">People</string>
+    <string name="album_favorites">Favorites</string>
+    <string name="album_videos">Videos</string>
+    <string name="album_archive">Archive</string>
+    <string name="album_trash">Trash</string>
+    <string name="album_empty">This album is empty.</string>
+
+    <!-- Trash -->
+    <string name="trash_hint">Items in the trash are permanently deleted after 30 days.</string>
+    <string name="trash_empty">The trash is empty.</string>
+    <plurals name="days_left">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="purge_confirm_title">Delete permanently?</string>
+    <string name="purge_confirm_text">The files will be removed from the cloud. This cannot be undone.</string>
+    <string name="empty_trash_confirm_title">Empty trash?</string>
+    <string name="empty_trash_confirm_text">All items in the trash will be permanently deleted.</string>
+
+    <!-- Details -->
+    <string name="details_description">Description</string>
+    <string name="details_origin">Source</string>
+    <string name="details_device">Device</string>
+    <string name="details_location">Location</string>
+    <string name="details_people">People</string>
+    <string name="details_albums">Albums</string>
+    <string name="details_backup">Cloud sync</string>
+    <string name="details_error">Last error</string>
+    <string name="state_local_only">Stored on this device only</string>
+    <string name="state_uploading">Uploading to Polder</string>
+    <string name="state_pending_server">Uploaded to Polder, being verified</string>
+    <string name="state_backed_up">Saved in Polder</string>
+    <string name="state_cloud_only">Saved in Polder only</string>
+
+    <!-- Backup -->
+    <string name="backup_status_title">Backup status</string>
+    <string name="backup_disabled">Backup is turned off.</string>
+    <string name="backup_no_permission">No access to photos and videos.</string>
+    <string name="backup_partial_access">Only selected photos are shared – others will not be backed up.</string>
+    <string name="backup_all_done">Everything backed up</string>
+    <plurals name="backup_waiting">
+        <item quantity="one">%1$d file is waiting to be backed up</item>
+        <item quantity="other">%1$d files are waiting to be backed up</item>
+    </plurals>
+    <plurals name="backup_verifying">
+        <item quantity="one">of which %1$d is still being verified in Polder</item>
+        <item quantity="other">of which %1$d are still being verified in Polder</item>
+    </plurals>
+    <string name="backup_videos_deferred">Videos are only synced while charging.</string>
+    <string name="backup_last_run">Last run: %1$s</string>
+    <string name="backup_now">Back up now</string>
+    <string name="backup_failed_title">Failed (%1$d)</string>
+    <string name="backup_notification_title">Backup running</string>
+    <string name="backup_notification_running">Backing up photos and videos</string>
+    <string name="backup_notification_title_remaining">Backup · %1$d left</string>
+    <string name="backup_notification_file">%1$s · %2$s of %3$s</string>
+    <string name="restore_notification_title">Saving to the device</string>
+    <string name="restore_notification_progress">%1$d of %2$d saved</string>
+    <plurals name="restore_pending">
+        <item quantity="one">%1$d file is still being saved to the device</item>
+        <item quantity="other">%1$d files are still being saved to the device</item>
+    </plurals>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_backup">Backup</string>
+    <string name="settings_backup_enabled">Back up photos and videos</string>
+    <string name="settings_wifi_only">Wi-Fi only</string>
+    <string name="settings_wifi_only_hint">No backup over mobile data</string>
+    <string name="settings_videos_charging">Sync videos only while charging</string>
+    <string name="settings_videos_charging_hint">Photos are still backed up at any time</string>
+    <string name="settings_section_storage">Storage</string>
+    <string name="settings_usage">Previews: %1$s · Cache: %2$s</string>
+    <string name="settings_clear_cache">Clear cache</string>
+    <string name="settings_section_restore">Restore</string>
+    <string name="settings_restore_all">Save everything to the device</string>
+    <string name="settings_restore_all_hint">Saves all media that exist only in the cloud to their original folders</string>
+    <string name="settings_all_files">Access to all files</string>
+    <string name="settings_all_files_on">Granted – files can also be restored to Android/media/…; Insta360 360° recordings (.insv/.insp) are backed up too</string>
+    <string name="settings_all_files_off">Not granted – files from Android/media/… end up in Pictures/&lt;folder&gt;/; Insta360 360° originals (.insv/.insp) are not backed up</string>
+    <string name="settings_section_account">Account</string>
+    <string name="settings_push">Push notifications</string>
+    <string name="settings_push_on">Active</string>
+    <string name="settings_push_off">Not set up</string>
+    <string name="settings_section_language">Language</string>
+    <string name="settings_language">App language</string>
+    <string name="settings_language_system">System default</string>
+    <string name="settings_language_english">English</string>
+    <string name="settings_language_german">Deutsch</string>
+    <string name="settings_language_account">Use your account language (%1$s)</string>
+
+    <!-- Devices -->
+    <string name="sessions_title">Devices</string>
+    <string name="sessions_revoke">Sign out</string>
+
+    <!-- Notification channels -->
+    <string name="channel_backup">Backup</string>
+    <string name="channel_backup_desc">Backup progress</string>
+    <string name="channel_alerts">Alerts</string>
+    <string name="channel_alerts_desc">Important notices from the server</string>
+    <string name="channel_restore">Saving to the device</string>
+    <string name="channel_restore_desc">Progress when restoring</string>
+    <string name="channel_free_up">Space freed up</string>
+    <string name="channel_free_up_desc">Quiet notice when originals were removed from the device automatically</string>
+
+    <!-- Sharing -->
+    <string name="share_chooser_title">Share via</string>
+
+    <!-- One UI interface -->
+    <string name="action_empty">Empty</string>
+    <string name="action_select">Select</string>
+    <string name="action_unfavorite">Remove from favorites</string>
+    <string name="albums_section_more">More</string>
+    <string name="backup_header_pending">%1$d left to back up</string>
+    <string name="backup_header_running">Backup running · %1$d of %2$d</string>
+    <string name="backup_more_failed">… and %1$s more</string>
+    <string name="backup_retry_all">Retry skipped files</string>
+    <string name="backup_retry_all_hint">Including files that have been skipped so far</string>
+    <string name="backup_phase_prepare">Preparing</string>
+    <string name="backup_phase_upload">Uploading</string>
+    <string name="backup_phase_finish">Finishing</string>
+    <string name="backup_file_progress">%1$s of %2$s</string>
+    <string name="backup_speed">%1$s/s</string>
+    <plurals name="backup_remaining_open">
+        <item quantity="one">%1$d file left</item>
+        <item quantity="other">%1$d files left</item>
+    </plurals>
+    <string name="backup_in_cloud_of">In Polder: %1$d of %2$d</string>
+    <string name="backup_trashed_in_cloud_title">In the cloud trash (%1$d)</string>
+    <string name="backup_trashed_in_cloud_hint">Not backed up – the cloud copy is in the trash</string>
+    <string name="backup_resecure">Back up again</string>
+    <string name="cd_more_options">More options</string>
+    <string name="cd_photo">Photo</string>
+    <string name="cd_video">Video</string>
+    <string name="date_today">Today</string>
+    <string name="date_yesterday">Yesterday</string>
+    <string name="details_add_description">Add description</string>
+    <string name="details_open_map">Open in Maps</string>
+    <string name="menu_account">Account</string>
+    <string name="no_access_title">No access to photos and videos</string>
+    <string name="no_access_text">Allow access so that Polder can show and back up your photos and videos.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="partial_access_button">Extend access</string>
+    <string name="partial_access_text">Polder only sees the photos you have shared. Allow access to all photos so that everything gets backed up.</string>
+    <string name="partial_access_title">Selected photos only</string>
+    <string name="retry">Try again</string>
+    <string name="select_all">All</string>
+    <string name="select_items">Select items</string>
+    <string name="sessions_hint">Devices you are signed in on. A device that has been signed out has to sign in again.</string>
+    <string name="sessions_revoke_text">\"%1$s\" will be signed out and has to sign in again.</string>
+    <string name="sessions_revoke_title">Sign out device?</string>
+    <string name="settings_cache_title">Cache size</string>
+    <string name="settings_cache_value">%1$d MB</string>
+    <string name="timeline_empty_hint">New photos and videos appear here as soon as they are on this device or in your cloud.</string>
+    <string name="trash_purge_today">Will be deleted today</string>
+    <string name="viewer_pause">Pause</string>
+    <string name="viewer_play">Play</string>
+    <string name="viewer_replay">Play again</string>
+    <plurals name="count_albums">
+        <item quantity="one">%1$s album</item>
+        <item quantity="other">%1$s albums</item>
+    </plurals>
+    <plurals name="count_items">
+        <item quantity="one">%1$s item</item>
+        <item quantity="other">%1$s items</item>
+    </plurals>
+    <plurals name="count_photos">
+        <item quantity="one">%1$s photo</item>
+        <item quantity="other">%1$s photos</item>
+    </plurals>
+    <plurals name="count_videos">
+        <item quantity="one">%1$s video</item>
+        <item quantity="other">%1$s videos</item>
+    </plurals>
+    <plurals name="trash_purge_in_days">
+        <item quantity="one">Will be deleted in %1$d day</item>
+        <item quantity="other">Will be deleted in %1$d days</item>
+    </plurals>
+    <!-- Confirmations -->
+    <plurals name="confirm_trash_title">
+        <item quantity="one">Move %1$d item to trash?</item>
+        <item quantity="other">Move %1$d items to trash?</item>
+    </plurals>
+    <string name="confirm_trash_text">Backed-up items stay in the trash for 30 days and can be restored during that time.</string>
+    <string name="confirm_trash_text_permanent_local">Backed-up items stay in Polder\'s trash for 30 days. Local copies with a verified cloud copy are permanently removed from the device and can only be restored from the cloud.</string>
+    <string name="confirm_trash_action">Move to trash</string>
+    <string name="restore_all_confirm_title">Save everything to the device?</string>
+    <string name="restore_all_confirm_text">All media that exist only in the cloud will be restored to their original folders. This can take a lot of storage space and data.</string>
+    <string name="restore_all_confirm_action">Save</string>
+    <string name="clear_cache_confirm_title">Clear cache?</string>
+    <string name="clear_cache_confirm_text">Large views, downloaded originals and videos are removed and reloaded when needed. The permanent thumbnails are kept.</string>
+    <string name="clear_cache_confirm_action">Clear</string>
+
+    <!-- Sharing -->
+    <plurals name="share_confirm_title">
+        <item quantity="one">Share %1$d item?</item>
+        <item quantity="other">Share %1$d items?</item>
+    </plurals>
+    <plurals name="share_confirm_text">
+        <item quantity="one">%1$d item first has to be downloaded from the cloud.</item>
+        <item quantity="other">%1$d items first have to be downloaded from the cloud.</item>
+    </plurals>
+    <string name="share_confirm_size">Size: %1$s</string>
+    <string name="share_confirm_action">Download and share</string>
+    <string name="share_progress_title">Downloading for sharing …</string>
+    <string name="share_progress_file">File %1$d of %2$d</string>
+    <string name="share_progress_preparing">Preparing …</string>
+    <string name="share_cancel">Cancel</string>
+    <string name="share_too_many">At most %1$d items can be shared at once.</string>
+    <string name="share_not_enough_space">Not enough free storage for sharing (%1$s needed).</string>
+    <string name="msg_share_cancelled">Sharing cancelled</string>
+    <string name="share_nothing">The selected items cannot be shared.</string>
+    <string name="share_no_space">Not enough free storage for sharing.</string>
+    <plurals name="share_skipped">
+        <item quantity="one">%1$d item was not readable and is missing.</item>
+        <item quantity="other">%1$d items were not readable and are missing.</item>
+    </plurals>
+
+    <!-- Timeline -->
+    <string name="count_photos_videos">%1$s, %2$s</string>
+    <string name="backup_syncing">Syncing …</string>
+    <string name="transfer_loaded">%1$s loaded</string>
+    <string name="percent_value">%1$d %%</string>
+
+    <!-- Accessibility -->
+    <string name="cd_media_date">%1$s, %2$s</string>
+    <string name="cd_media_duration">%1$s, %2$s</string>
+    <string name="cd_select_group">Select group: %1$s</string>
+    <string name="cd_quick_preview">Quick preview: %1$s</string>
+    <string name="cd_backup_running">Backup running</string>
+    <string name="cd_backup_off">Backup turned off</string>
+    <string name="cd_backup_pending">Files waiting to be backed up</string>
+    <string name="cd_backup_done">Everything backed up</string>
+    <string name="cd_viewer_photo">Photo</string>
+    <string name="cd_viewer_video">Video</string>
+    <string name="cd_fast_scroll">Fast scroll bar</string>
+
+    <!-- Playback -->
+    <string name="viewer_error">Playback is not possible.</string>
+    <string name="viewer_image_error">The original is currently unavailable.</string>
+    <string name="viewer_mute">Mute</string>
+    <string name="viewer_unmute">Unmute</string>
+    <string name="viewer_rotate">Rotate screen</string>
+    <string name="viewer_capture">Capture still image</string>
+    <string name="viewer_capture_saved">Still image saved to \"Pictures/Polder\"</string>
+    <string name="viewer_capture_failed">The still image could not be saved.</string>
+    <string name="viewer_seek_back_label">−%1$d s</string>
+    <string name="viewer_seek_forward_label">+%1$d s</string>
+    <string name="cd_viewer_filmstrip">Thumbnail strip</string>
+
+    <!-- Devices -->
+    <string name="sessions_version">Version %1$s</string>
+    <string name="sessions_last_active">last active %1$s</string>
+    <string name="sessions_current_title">%1$s · this device</string>
+
+    <!-- Permission notices -->
+    <string name="notice_location">Without access to the location data in media, GPS data is lost.</string>
+    <string name="notice_notifications">Notifications are turned off – backup progress will not be shown.</string>
+    <string name="perm_denied_hint">Access was denied. Please allow it in the app settings.</string>
+
+    <!-- Files -->
+    <string name="files_title">Files</string>
+    <string name="files_tab_mine">My files</string>
+    <string name="files_tab_shared">Shared with me</string>
+    <string name="files_empty">This folder is empty.</string>
+    <string name="files_empty_hint">Upload files or create a folder.</string>
+    <string name="files_shared_empty">Nothing shared</string>
+    <string name="files_shared_empty_hint">Folders that others share with you appear here once you have accepted the invitation.</string>
+    <string name="files_no_results">No results</string>
+    <string name="files_search">Search</string>
+    <string name="files_search_hint">Enter a file name</string>
+    <string name="files_sort">Sort</string>
+    <string name="files_view_grid">Show as grid</string>
+    <string name="files_view_list">Show as list</string>
+    <string name="files_sort_name">Name</string>
+    <string name="files_sort_modified">Last modified</string>
+    <string name="files_sort_size">Size</string>
+    <string name="files_sort_descending">Descending</string>
+    <string name="files_upload">Upload</string>
+    <string name="files_uploading">Uploading (%1$d of %2$d)</string>
+    <string name="files_upload_failed">%1$d file(s) could not be uploaded: %2$s</string>
+    <plurals name="files_upload_done">
+        <item quantity="one">%1$d file uploaded</item>
+        <item quantity="other">%1$d files uploaded</item>
+    </plurals>
+    <string name="files_new_folder">New folder</string>
+    <string name="files_folder_name">Folder name</string>
+    <string name="files_name">Name</string>
+    <string name="files_create">Create</string>
+    <string name="files_folder_created">Folder created</string>
+    <string name="files_rename">Rename</string>
+    <string name="files_move">Move</string>
+    <string name="files_move_to">Move to …</string>
+    <string name="files_move_here">Move here</string>
+    <string name="files_level_up">Up one level</string>
+    <string name="files_open">Open</string>
+    <string name="files_open_with">Open with …</string>
+    <string name="files_download">Download</string>
+    <string name="files_downloading">Downloading …</string>
+    <string name="files_shared_by">From %1$s</string>
+    <string name="files_no_space">Not enough free storage on the device.</string>
+    <string name="files_name_exists">This name is already taken in the folder.</string>
+    <string name="files_trash_confirm_text">The items stay in the trash for 30 days and can be restored during that time.</string>
+    <plurals name="files_trash_confirm_title">
+        <item quantity="one">Move %1$d item to trash?</item>
+        <item quantity="other">Move %1$d items to trash?</item>
+    </plurals>
+    <plurals name="files_trashed">
+        <item quantity="one">%1$d item moved to trash</item>
+        <item quantity="other">%1$d items moved to trash</item>
+    </plurals>
+    <plurals name="files_restored">
+        <item quantity="one">%1$d item restored</item>
+        <item quantity="other">%1$d items restored</item>
+    </plurals>
+    <plurals name="files_purged">
+        <item quantity="one">%1$d item permanently deleted</item>
+        <item quantity="other">%1$d items permanently deleted</item>
+    </plurals>
+    <plurals name="files_moved">
+        <item quantity="one">%1$d item moved</item>
+        <item quantity="other">%1$d items moved</item>
+    </plurals>
+    <plurals name="files_saved_to_downloads">
+        <item quantity="one">%1$d file saved to \"Downloads\"</item>
+        <item quantity="other">%1$d files saved to \"Downloads\"</item>
+    </plurals>
+
+    <!-- Invitations -->
+    <string name="invitations_title">Invitations</string>
+    <string name="invitations_empty">No open invitations</string>
+    <string name="invitations_empty_hint">When someone invites you to a folder, the invitation appears here. You can redeem a link from the invitation email with the link icon.</string>
+    <string name="invitations_from">From %1$s · %2$s</string>
+    <string name="invitations_role_viewer">View</string>
+    <string name="invitations_role_editor">Edit</string>
+    <string name="invitations_expires">Valid until %1$s</string>
+    <string name="invitations_accept">Accept</string>
+    <string name="invitations_decline">Decline</string>
+    <string name="invitations_accepted">Invitation to \"%1$s\" accepted</string>
+    <string name="invitations_declined">Invitation declined</string>
+    <string name="invitations_redeem">Redeem invitation link</string>
+    <string name="invitations_redeem_hint">Paste the link from the invitation email.</string>
+    <string name="invitations_redeem_placeholder">https://polder.example.org/#/invitation/…</string>
+    <string name="invitations_link_invalid">The link is invalid or has expired.</string>
+
+    <!-- Workspaces (public links to a folder) -->
+    <string name="workspaces_title">Workspaces</string>
+    <string name="workspaces_intro">A workspace is a folder with public links. Guests do not need an account: depending on the link, they upload files or view the contents.</string>
+    <string name="workspaces_empty">No workspaces yet</string>
+    <string name="workspaces_empty_hint">Create a workspace to let, for example, wedding guests upload photos – without an account and without seeing any of your files.</string>
+    <string name="workspaces_new">New workspace</string>
+    <string name="workspaces_name">Name</string>
+    <string name="workspaces_name_placeholder">Name, e.g. Anna &amp; Ben\'s wedding</string>
+    <string name="workspaces_target_folder">Folder</string>
+    <string name="workspaces_folder_new">Create a new folder</string>
+    <string name="workspaces_folder_new_hint">Will be created as \"Workspaces/%1$s\" in \"My files\".</string>
+    <string name="workspaces_folder_existing">Choose an existing folder</string>
+    <string name="workspaces_change">Change</string>
+    <string name="workspaces_pick_folder">Choose folder</string>
+    <string name="workspaces_pick_here">Choose this folder</string>
+    <string name="workspaces_pick_folder_first">Please choose a folder first.</string>
+    <string name="workspaces_share_folder">Share as workspace</string>
+    <string name="workspaces_created">Workspace \"%1$s\" created</string>
+    <string name="workspaces_rename">Rename</string>
+    <string name="workspaces_rename_hint">The folder name stays unchanged.</string>
+    <string name="workspaces_delete">Delete workspace</string>
+    <string name="workspaces_delete_title">Delete \"%1$s\"?</string>
+    <string name="workspaces_delete_text">All links stop working immediately. The folder and all files in it are kept in \"My files\".</string>
+    <string name="workspaces_deleted">Workspace \"%1$s\" deleted – the folder is kept</string>
+    <string name="workspaces_not_found">This workspace no longer exists.</string>
+    <string name="workspaces_name_empty">Please enter a name.</string>
+    <string name="workspaces_name_too_long">At most %1$d characters.</string>
+    <string name="workspaces_name_invalid">The name contains invalid characters.</string>
+    <string name="workspaces_no_active_links">No active links</string>
+    <plurals name="workspaces_active_links">
+        <item quantity="one">%1$d active link</item>
+        <item quantity="other">%1$d active links</item>
+    </plurals>
+    <string name="workspaces_folder_hint">Uploaded files end up here. Nothing is overwritten: identical names get \"(2)\".</string>
+    <string name="workspaces_folder_missing">Folder deleted</string>
+    <string name="workspaces_folder_missing_short">Folder deleted – links invalid</string>
+    <string name="workspaces_folder_missing_hint">The folder was permanently deleted. The links no longer work; you can delete the workspace.</string>
+    <string name="workspaces_stats">Statistics</string>
+    <string name="workspaces_stats_active">Active links</string>
+    <string name="workspaces_stats_uploads">Uploaded via links</string>
+    <string name="workspaces_stats_last_used">Last used</string>
+    <string name="workspaces_never_used">Never</string>
+    <string name="workspaces_no_uploads">Nothing uploaded yet</string>
+    <plurals name="workspaces_uploads">
+        <item quantity="one">%1$d file · %2$s</item>
+        <item quantity="other">%1$d files · %2$s</item>
+    </plurals>
+    <string name="workspaces_last_used">last used %1$s</string>
+    <string name="workspaces_links">Links</string>
+    <string name="workspaces_links_empty">No links yet. Create a link and send it to your guests.</string>
+    <string name="workspaces_links_revoked">Revoked links</string>
+    <string name="workspaces_revoked_at">Revoked on %1$s</string>
+    <string name="workspaces_link_new">New link</string>
+    <string name="workspaces_link_label">Label</string>
+    <string name="workspaces_link_label_default">Guests</string>
+    <string name="workspaces_link_label_placeholder">Label, e.g. %1$s</string>
+    <string name="workspaces_link_rename">Change label</string>
+    <string name="workspaces_link_created">Link created</string>
+    <string name="workspaces_link_expired">Expired – guests only see \"not found\"</string>
+    <string name="workspaces_copy">Copy</string>
+    <string name="workspaces_open_browser">In browser</string>
+    <string name="workspaces_share_chooser">Share link</string>
+    <string name="workspaces_link_copied">Link copied</string>
+    <string name="workspaces_can_upload">Upload</string>
+    <string name="workspaces_can_upload_hint">Guests can upload files and folders to the workspace</string>
+    <string name="workspaces_can_view">View</string>
+    <string name="workspaces_can_view_hint">Guests see all files in the folder and can download them</string>
+    <string name="workspaces_access_upload_only">Guests can upload but see nothing – not even what others have uploaded.</string>
+    <string name="workspaces_access_view_only">Guests can view and download everything, but cannot upload anything.</string>
+    <string name="workspaces_access_both">Guests can upload and see all files in the folder – including those from others.</string>
+    <string name="workspaces_access_required">At least upload or view must be allowed.</string>
+    <string name="workspaces_password">Password</string>
+    <string name="workspaces_password_on">Protected</string>
+    <string name="workspaces_password_off">No password</string>
+    <string name="workspaces_password_optional">Password (optional, at least %1$d characters)</string>
+    <string name="workspaces_password_placeholder">New password (at least %1$d characters)</string>
+    <string name="workspaces_password_set_title">Set password</string>
+    <string name="workspaces_password_set_hint">Guests must enter the password before they can do anything. Share it separately from the link.</string>
+    <string name="workspaces_password_change">Change password</string>
+    <string name="workspaces_password_change_hint">A new password signs out all guests who entered the old one.</string>
+    <string name="workspaces_password_remove">Remove password</string>
+    <string name="workspaces_password_set">Password set</string>
+    <string name="workspaces_password_removed">Password protection removed</string>
+    <string name="workspaces_password_too_short">The password needs at least %1$d characters.</string>
+    <string name="workspaces_password_too_long">The password may have at most %1$d characters.</string>
+    <string name="workspaces_expiry">Expiry date</string>
+    <string name="workspaces_expiry_never">No expiry</string>
+    <string name="workspaces_expires_at">Valid until %1$s</string>
+    <string name="workspaces_expired_at">Expired on %1$s</string>
+    <string name="workspaces_expiry_past">The expiry date must be in the future.</string>
+    <string name="workspaces_max_size">Max. file size</string>
+    <string name="workspaces_max_size_hint">The link rejects larger files when uploading.</string>
+    <string name="workspaces_max_size_server_hint">Independently of this, the free storage and the server\'s limits apply.</string>
+    <string name="workspaces_default">Default</string>
+    <string name="workspaces_size_invalid">The file size must be between 1 MB and 50 GB.</string>
+    <string name="workspaces_revoke">Revoke</string>
+    <string name="workspaces_revoke_title">Revoke link \"%1$s\"?</string>
+    <string name="workspaces_revoke_text">The link stops working immediately – ongoing uploads are aborted too. This cannot be undone; files that were already uploaded stay in the folder.</string>
+    <string name="workspaces_link_revoked">Link \"%1$s\" revoked</string>
+    <string name="workspaces_activity">Activity</string>
+    <string name="workspaces_activity_empty">No activity yet</string>
+    <string name="workspaces_activity_hint">The last 90 days, without IP addresses.</string>
+    <string name="workspaces_activity_upload">Uploaded</string>
+    <string name="workspaces_activity_download">Downloaded</string>
+    <string name="workspaces_activity_zip">Downloaded as ZIP</string>
+    <string name="workspaces_activity_unlock_failed">Wrong password entered</string>
+    <string name="workspaces_activity_other">Access</string>
+    <string name="workspaces_activity_via">via \"%1$s\"</string>
+    <string name="workspaces_activity_by">by %1$s</string>
+
+    <!-- Pair a device -->
+    <string name="pair_title">Pair a device</string>
+    <string name="pair_hint">Enter the code shown by the Polder program on your computer or server.</string>
+    <string name="pair_code_placeholder">XXXX-XXXX</string>
+    <string name="pair_continue">Continue</string>
+    <string name="pair_confirm_hint">Check that the device is the right one before you pair it. Afterwards, the device may write backups to your account.</string>
+    <string name="pair_code_label">Code</string>
+    <string name="pair_device_name">Device</string>
+    <string name="pair_device_type">Type</string>
+    <string name="pair_device_host">Host name</string>
+    <string name="pair_valid_until">Code valid until</string>
+    <string name="pair_approve">Pair</string>
+    <string name="pair_code_invalid">The code is invalid or has expired.</string>
+    <string name="pair_done_title">Device paired</string>
+    <string name="pair_done_text">\"%1$s\" is now connected to your account.</string>
+    <string name="pair_finish">Done</string>
+    <string name="pair_platform_windows">Windows</string>
+    <string name="pair_platform_macos">macOS</string>
+    <string name="pair_platform_linux">Linux</string>
+    <string name="pair_platform_android">Android</string>
+    <string name="pair_kind_desktop">Computer</string>
+    <string name="pair_kind_server">Server</string>
+    <string name="pair_kind_phone">Phone</string>
+    <string name="pair_kind_browser">Browser</string>
+    <string name="pair_unlock_text">A paired device can read the backups of your computers. Enter your backup password to confirm. It is only sent for verification and is not stored.</string>
+
+    <!-- Browse backups -->
+    <string name="backups_title">Backups</string>
+    <string name="backups_lock">Lock</string>
+    <string name="backups_unlock_title">Backup password</string>
+    <string name="backups_unlock_text">The backups of your devices are protected. Enter your backup password to browse them. It is only sent for verification and is not stored.</string>
+    <string name="backups_password">Backup password</string>
+    <string name="backups_unlock_action">Unlock</string>
+    <string name="backups_password_wrong">The password is wrong.</string>
+    <string name="backups_no_devices">No backups yet</string>
+    <string name="backups_no_devices_hint">As soon as a computer or server has been backed up, it appears here.</string>
+    <string name="backups_no_snapshots">No saved snapshots</string>
+    <string name="backups_folder_empty">This folder is empty.</string>
+    <string name="backups_last">Last backup: %1$s</string>
+    <string name="backups_overdue">overdue</string>
+    <string name="backups_symlink">Link</string>
+    <string name="backups_download_zip">Download as ZIP</string>
+    <plurals name="backups_snapshot_count">
+        <item quantity="one">%1$d snapshot</item>
+        <item quantity="other">%1$d snapshots</item>
+    </plurals>
+    <plurals name="backups_file_count">
+        <item quantity="one">%1$s file</item>
+        <item quantity="other">%1$s files</item>
+    </plurals>
+    <string name="backups_versions">Versions</string>
+    <string name="backups_versions_none">No versions found</string>
+    <string name="backups_versions_current">Current</string>
+    <string name="backups_versions_modified">modified %1$s</string>
+    <string name="backups_versions_deleted">The file is missing from the latest snapshot – it was deleted or is no longer backed up. Older snapshots can still be downloaded.</string>
+    <string name="backups_versions_deleted_since">The file is missing from the latest snapshot (since the backup of %1$s) – it was deleted or is no longer backed up. Older snapshots can still be downloaded.</string>
+    <plurals name="backups_versions_snapshots">
+        <item quantity="one">in %1$d backup</item>
+        <item quantity="other">in %1$d backups</item>
+    </plurals>
+
+    <!-- Back up folders -->
+    <string name="folders_section">Back up folders</string>
+    <string name="folders_add">Add folder</string>
+    <string name="folders_remove">Remove</string>
+    <string name="folders_remove_title">Stop backing up \"%1$s\"?</string>
+    <string name="folders_remove_text">Files that have already been backed up stay in Polder. New and changed files will no longer be uploaded.</string>
+    <string name="folders_added">\"%1$s\" is being backed up</string>
+    <string name="folders_already_added">This folder is already being backed up.</string>
+    <string name="folders_add_failed">The folder could not be added.</string>
+    <string name="folders_summary">%1$s files · %2$s backed up · %3$s pending</string>
+    <string name="folders_last_run">Last run: %1$s</string>
+    <string name="folders_failed">%1$s failed</string>
+    <string name="folders_age_title">Back up archives and programs only after</string>
+    <string name="folders_age_text">ZIP, RAR, 7z, TAR, APK, EXE and similar files are only backed up once they are this old. Documents and everything else immediately.</string>
+    <string name="folders_age_immediately">Immediately</string>
+    <string name="folders_age_days">%1$d days</string>
+    <string name="folders_hint">Files end up in Polder under \"Geräte/&lt;device name&gt;/&lt;folder name&gt;\". Changed files are backed up as a new version; files deleted on the phone stay in the cloud.</string>
+    <string name="folders_all_files_hint">For Downloads and further folders, allow \"Access to all files\"</string>
+    <string name="folders_all_files_allow">Allow</string>
+    <string name="folders_access_missing">Access missing – \"Access to all files\" was revoked. Backup of this folder is paused, nothing is deleted.</string>
+    <string name="folders_access_grant">Grant access</string>
+    <string name="folders_picker_title">Choose folder</string>
+    <string name="folders_picker_here">Back up here</string>
+    <string name="folders_picker_storages">Choose storage</string>
+    <string name="folders_picker_root_hint">The entire storage cannot be backed up – please choose individual folders, e.g. Download or Documents.</string>
+    <string name="folders_picker_blocked">Blocked by Android</string>
+    <string name="folders_picker_unreadable">This folder cannot be read.</string>
+    <string name="folders_picker_empty">No subfolders</string>
+    <string name="folders_picker_more">… and %1$d more</string>
+    <string name="folders_picker_system">Other locations (system picker)</string>
+    <string name="folders_card_title">Folders</string>
+    <string name="folders_card_empty">No files found yet</string>
+    <string name="folders_card_uploaded">%1$s of %2$s files backed up</string>
+    <string name="folders_card_scanning">Reading folders …</string>
+    <string name="folders_card_remaining">%1$d files left</string>
+    <string name="folders_card_waiting">%1$s files are waiting to be backed up</string>
+    <string name="folder_backup_notification_title">Folder backup running</string>
+    <string name="folder_backup_notification_title_remaining">Folder backup · %1$d left</string>
+    <string name="folder_backup_notification_running">Backing up folders</string>
+    <!-- 360° recordings -->
+    <string name="badge_360">360°</string>
+    <string name="pano_enter">360° view</string>
+    <string name="pano_exit">Exit 360° view</string>
+    <string name="pano_display">Display</string>
+    <string name="pano_display_sphere">360°</string>
+    <string name="pano_display_raw">Raw view</string>
+    <string name="pano_display_flat">Flat</string>
+    <string name="pano_display_planet">Little Planet</string>
+    <string name="pano_display_current">Display: %1$s</string>
+    <string name="pano_source_title">Playback</string>
+    <string name="pano_source_original">Original</string>
+    <string name="pano_source_proxy">Camera proxy video (LRV)</string>
+    <string name="pano_source_generated">Playback version from the PC</string>
+    <string name="pano_source_size">%1$s · %2$d × %3$d</string>
+    <string name="pano_gyro">Move to look around</string>
+    <string name="pano_reset">Reset view</string>
+    <string name="pano_proxy_hint">Camera proxy video (lower resolution) – this device cannot play the original</string>
+    <string name="pano_generated_hint">Playback version from the PC (lower resolution) – this device cannot play the original</string>
+    <string name="pano_heavy_hint">The original is very demanding for this device – playback may stutter</string>
+    <string name="pano_cannot_play">This device cannot play the %1$s original, and a camera proxy video (LRV) has not been backed up.</string>
+    <string name="pano_cannot_play_generic">This device cannot play the original, and a camera proxy video (LRV) has not been backed up.</string>
+    <string name="pano_two_tracks">The original stores both lenses in separate tracks – without a camera proxy video (LRV), 360° playback is not possible.</string>
+    <string name="pano_failed">The video cannot be played on this device.</string>
+    <string name="pano_image_error">The 360° photo could not be loaded.</string>
+    <string name="pano_loading">Preparing 360° view …</string>
+</resources>

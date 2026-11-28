@@ -1,0 +1,29 @@
+# Polder – fail2ban
+# Zielort: /etc/fail2ban/jail.d/polder.local
+# Eigene Adresse vor Aussperrung schützen (leerzeichengetrennt ergänzen):
+#   ignoreip = 127.0.0.1/8 ::1 <deine-feste-IP>
+[DEFAULT]
+banaction = nftables
+banaction_allports = nftables[type=allports]
+bantime = 1h
+findtime = 10m
+maxretry = 5
+# Wiederholungstäter länger sperren
+bantime.increment = true
+bantime.factor = 2
+bantime.maxtime = 1w
+
+[sshd]
+enabled = true
+backend = systemd
+maxretry = 4
+
+# Überschreitung der nginx-Ratenbegrenzung (limit_req, Meldungen im nginx-Fehlerlog)
+[nginx-limit-req]
+enabled = true
+port = http,https
+backend = auto
+logpath = /var/log/nginx/error.log
+maxretry = 30
+findtime = 5m
+bantime = 1h

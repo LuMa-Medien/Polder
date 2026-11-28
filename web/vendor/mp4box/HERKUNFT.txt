@@ -1,0 +1,19 @@
+mp4box.js 2.4.1 (GPAC, https://github.com/gpac/mp4box.js), Lizenz BSD-3-Clause (siehe LICENSE)
+
+Quelle: npm-Paket „mp4box“ 2.4.1, veröffentlicht 2026-06-19 (mit npm-Provenienz/SLSA-Nachweis veröffentlicht),
+  https://registry.npmjs.org/mp4box/-/mp4box-2.4.1.tgz
+  integrity sha512-0HGX7nXoDIX6FKLVl4a3wtYjBlwqsN3xuQC3GXzNtKp98FXUOhDSq623azsz8DG5ptd9ZXcXodDkgbdMZOjWvw==
+
+Übernommen aus dist/ (ES-Module, unverändert bis auf die Dateinamen):
+  mp4box.all.mjs                 → mp4box.all.js
+  styp-9TIZZDLN.mjs              → styp.js
+  rolldown-runtime-w6R9maHv.mjs  → rolldown-runtime.js
+Die import-Pfade zwischen den drei Dateien sind entsprechend angepasst, die Zeilen „//# sourceMappingURL=…“
+entfernt (Quellkarten werden nicht mitgeliefert). Endung .js, damit nginx sie als JavaScript ausliefert
+(Module brauchen einen JavaScript-MIME-Typ; .mjs steht nicht in jeder mime.types).
+
+Geprüft: kein eval/new Function, keine Netzwerkzugriffe, keine Worker/WebAssembly – passt zur CSP
+(script-src 'self'). Geladen wird nur bei Bedarf aus web/js/dualtrack.js (import()).
+
+Nur Versionen, die mindestens zwei Wochen veröffentlicht sind. Aktualisieren: npm pack mp4box@<Version>, dieselben drei Dateien übernehmen (Namen der Teildateien ändern sich je
+Version), Importpfade anpassen, LICENSE ersetzen, Tests (web/tests/dualtrack.test.mjs) laufen lassen.

@@ -1,0 +1,18 @@
+# Zweiter SMB-Mount der Storage Box NUR für Datenbank- und Konfigurations-Backups.
+# Eingebunden wird der Backup-Sub-Account (Basisverzeichnis backup), und zwar mit Besitzer
+# postgres (0600/0700): Weder polder noch polder-api können dort lesen oder schreiben.
+# Im Repo ohne Backslash (Windows); install.sh installiert die Datei unter dem Namen aus: systemd-escape -p --suffix=mount /mnt/storagebox-backup
+# install.sh ersetzt What= und credentials= durch die echten Werte (STORAGEBOX_BACKUP_*).
+[Unit]
+Description=Hetzner Storage Box, Backup-Bereich (SMB 3.1.1, verschlüsselt)
+Documentation=file:///opt/polder/docs/BETRIEB.md
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Mount]
+What=//u000000.your-storagebox.de/u000000-sub2
+Where=/mnt/storagebox-backup
+Type=cifs
+Options=vers=3.1.1,seal,uid=postgres,gid=postgres,file_mode=0600,dir_mode=0700,credentials=/etc/polder/storagebox-backup.cred,iocharset=utf8,echo_interval=10,actimeo=1,nobrl,nosuid,nodev,noexec,_netdev
+TimeoutSec=30
