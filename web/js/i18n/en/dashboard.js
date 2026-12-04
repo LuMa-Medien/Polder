@@ -456,6 +456,8 @@ export default {
   'dashboard.ov.package': 'Package',
   'dashboard.ov.unit_file': 'Unit file',
   'dashboard.ov.cmds_for': 'Commands for {unit}',
+  'dashboard.ov.unit_log': 'Latest messages (journal)',
+  'dashboard.ov.unit_pending': 'Just failed – result, package and messages follow with the agent’s next report (usually within a minute).',
   'dashboard.ov.odd_unit': 'Unusual unit name – no commands.',
   'dashboard.ov.no_failed': 'No failed units reported.',
   'dashboard.ov.no_runtime': 'No details about running services, ports and containers yet (update polder-agent or wait five minutes after the start).',

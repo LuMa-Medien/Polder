@@ -4,6 +4,8 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/LuMa-Medien/polder/client/internal/api"
@@ -53,8 +55,15 @@ func (c *Collector) buildDetails(now time.Time) {
 	}
 	b := fitDetails(d, maxDetailsBytes)
 	sum := sha256.Sum256(b)
+	var failed []string
+	for _, f := range d.FailedUnits {
+		failed = append(failed, f.Unit)
+	}
+	slices.Sort(failed)
+	fsum := sha256.Sum256([]byte(strings.Join(failed, ",")))
 	c.mu.Lock()
 	c.details, c.detailsKey = d, hex.EncodeToString(sum[:])
+	c.detFailed = hex.EncodeToString(fsum[:8])
 	c.mu.Unlock()
 }
 
@@ -153,13 +162,17 @@ func jsonSize(v any) int {
 	return len(b)
 }
 
-// detailsDue: Details in diese Meldung? Bei Änderung frühestens detailsMinGap nach der letzten, sonst nach
-// detailsResend (Aufrufer hält c.mu).
+// detailsDue: Details in diese Meldung? Haben sich die fehlgeschlagenen Units geändert, sofort (die Kachel nennt
+// sie schon); sonst bei Änderung frühestens detailsMinGap nach der letzten, ohne Änderung nach detailsResend
+// (Aufrufer hält c.mu).
 func (c *Collector) detailsDue(now time.Time) bool {
 	if c.details == nil {
 		return false
 	}
 	if c.detSentAt.IsZero() {
+		return true
+	}
+	if c.detFailed != c.detSentFailed {
 		return true
 	}
 	since := now.Sub(c.detSentAt)

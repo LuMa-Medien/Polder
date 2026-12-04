@@ -10,7 +10,7 @@ import {
   LOAD_TAB, OPS_TABS, busyHours, cpuShare, formatCpu, formatInt, formatSecs, groupName, hourRange, instanceCounters, instanceLabel, kindLabel,
   shortTime, sortByLoad, sortPeaks, sortRunning, sortStatements, statementsHint,
   activeUses, applyIgnore, certDaysLeft, certLevel, certRemovalPlan, certSource, certWebServers, filterLog, filterUpdates, isCertbotName,
-  isPackageName, isSafePath, isUnitName, logSources, newestFirst, shellQuote, sortCerts, sortTop, sortUpdates, tabForBadge, unitCommands,
+  isPackageName, isSafePath, isUnitName, logSources, mergeFailedUnits, newestFirst, shellQuote, sortCerts, sortTop, sortUpdates, tabForBadge, unitCommands,
   updateCommands, useLabel,
 } from '../js/opsdetail.js';
 
@@ -267,4 +267,15 @@ test('Verursacher: Gruppen, Anteil am Server, Spitzen und Stunden', () => {
   assert.equal(shortTime('2026-11-07T22:05:00Z', n, 60), '7.11. 23:05');
   assert.equal(shortTime('2026-11-08T23:30:00Z', n, 60), '9.11. 00:30');
   assert.equal(shortTime(null, n, 0), '–');
+});
+
+test('Dienste: fehlerhafte Units aus der Kachel sofort, Details haben Vorrang', () => {
+  const details = [{ unit: 'certbot.service', result: 'exit-code', log: ['x'] }];
+  const merged = mergeFailedUnits(details, ['certbot.service', 'backup.service', 'x; reboot', 'backup.service']);
+  assert.deepEqual(merged.map((u) => u.unit), ['certbot.service', 'backup.service']);
+  assert.equal(merged[0].pending, undefined);
+  assert.deepEqual(merged[0].log, ['x']);
+  assert.equal(merged[1].pending, true);
+  assert.deepEqual(mergeFailedUnits(null, null), []);
+  assert.deepEqual(mergeFailedUnits(undefined, ['a.service']).map((u) => u.unit), ['a.service']);
 });

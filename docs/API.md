@@ -1115,7 +1115,11 @@ Zusätzlich zu den Zählern meldet der Agent (weiterhin **nur lesend**, nichts a
              "usedIn": [ { "server": "apache2"|"nginx", "config": "/etc/apache2/sites-enabled/x.conf", "serverNames": ["x.example.com"], "active": true } ] } ],  // höchstens 500; usedIn höchstens 50
   "updates": [ { "package": "openssl", "installed": "3.0.15-1", "candidate": "3.0.17-1", "security": true, "origin": "Debian-Security" } ],  // höchstens 2000, Sicherheitsupdates zuerst
   "failedUnits": [ { "unit": "certbot.service", "description": "Certbot", "result": "exit-code", "since": "…", "execMainStatus": 1,
-                     "packages": ["certbot"], "unitFile": "/lib/systemd/system/certbot.service" } ],      // höchstens 50; Paket per dpkg -S der Unit-Datei
+                     "packages": ["certbot"], "unitFile": "/lib/systemd/system/certbot.service",
+                     "log": ["2026-10-15T12:00:01+0000 web1 certbot[123]: …"] } ],      // höchstens 50; Paket per dpkg -S der Unit-Datei;
+                     // log: die letzten Zeilen von „journalctl -u <Unit>“ (bis zu 15 je Unit, für höchstens 10 Units; bereinigt wie die
+                     // Fehlerprotokolle: keine Zugangsdaten, öffentliche Adressen maskiert; Server: höchstens 30 Zeilen à 400 Zeichen).
+                     // Ändern sich die fehlgeschlagenen Units, schickt der Agent die Details sofort (ohne den Mindestabstand)
   "http5xx": { "source": "nginx|apache", "windowHours": 24,
                "top": [ { "host": "example.com", "method": "GET", "path": "/api/x", "status": 502, "count": 37, "lastAt": "…" } ],   // höchstens 100, nach count
                "recent": [ { "at": "…", "host", "method", "path", "status", "upstreamSeconds": 30.0|null } ] },                 // höchstens 200, neueste zuerst

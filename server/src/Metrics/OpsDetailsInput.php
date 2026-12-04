@@ -32,6 +32,8 @@ final class OpsDetailsInput
     public const MAX_NAMES = 100;
     public const MAX_FILES = 20;
     public const MAX_PACKAGES = 20;
+    public const MAX_LOG_LINES = 30;
+    public const MAX_LOG_LINE = 400;
     /** Nutzende Seiten (vhosts/server-Blöcke) je Zertifikat */
     public const MAX_USED_IN = 50;
     public const MAX_SERVER_NAMES = 20;
@@ -231,6 +233,14 @@ final class OpsDetailsInput
             }
         }
         $result = $u['result'] ?? null;
+        // letzte Zeilen des Journals der Unit (vom Agent bereinigt), älteste zuerst
+        $log = [];
+        foreach (self::plainList($u['log'] ?? null) as $line) {
+            $line = self::text($line, self::MAX_LOG_LINE);
+            if ($line !== null && count($log) < self::MAX_LOG_LINES) {
+                $log[] = $line;
+            }
+        }
         return [
             'unit' => $unit,
             'description' => self::text($u['description'] ?? null, 300),
@@ -239,6 +249,7 @@ final class OpsDetailsInput
             'execMainStatus' => self::int($u['execMainStatus'] ?? null, -2_147_483_648, 2_147_483_647),
             'packages' => $packages,
             'unitFile' => self::path($u['unitFile'] ?? null),
+            'log' => $log,
         ];
     }
 

@@ -88,8 +88,13 @@ type Collector struct {
 	detailsKey    string
 	detSentKey    string
 	detSentAt     time.Time
-	// pkgCache: Paket je Unit-Datei (dpkg -S); nur aus TickMinute benutzt
+	// detFailed/detSentFailed: fehlgeschlagene Units im zuletzt gebauten bzw. gemeldeten Stand – ändern sie sich,
+	// gehen die Details sofort mit (ohne detailsMinGap)
+	detFailed     string
+	detSentFailed string
+	// pkgCache: Paket je Unit-Datei (dpkg -S); unitLogs: Journal je fehlgeschlagener Unit; nur aus TickMinute benutzt
 	pkgCache map[string]pkgEntry
+	unitLogs map[string]unitLogEntry
 
 	// Datenbank-Last (dbload.go): angemeldete Instanzen (unter mu) und Stichproben (eigener Mutex)
 	dbTarget *dbTarget
@@ -334,7 +339,7 @@ func (c *Collector) Report() (r *api.OpsReport, key string) {
 	key = opsKey
 	if details {
 		rep.Details = c.details
-		key += partSep + "details:" + c.detailsKey
+		key += partSep + "details:" + c.detailsKey + "/" + c.detFailed
 	}
 	if software {
 		rep.Software = c.software
@@ -365,7 +370,8 @@ func (c *Collector) Sent(key string) {
 		name, sum, _ := strings.Cut(p, ":")
 		switch name {
 		case "details":
-			c.detSentKey, c.detSentAt = sum, now
+			sum, failed, _ := strings.Cut(sum, "/")
+			c.detSentKey, c.detSentAt, c.detSentFailed = sum, now, failed
 		case "software":
 			c.swSent = partSent{sum, now}
 		case "runtime":

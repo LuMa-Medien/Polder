@@ -229,6 +229,21 @@ export function updateCommands(updates, { all = false } = {}) {
  * Befehle für eine fehlgeschlagene Unit: Zustand, Protokoll, Fehlerzustand zurücksetzen; Deinstallation des Pakets
  * nur als (auskommentierter) Vorschlag. Ungültiger Unit-Name → keine Befehle.
  */
+/**
+ * Fehlgeschlagene Units für den Reiter „Dienste“: die Details des Agents, dazu die Namen aus der Kachel
+ * (ops.services.failedNames, jede Minute aktuell), für die noch keine Details vorliegen (pending: true).
+ */
+export function mergeFailedUnits(details, names) {
+  const list = (Array.isArray(details) ? details : []).filter((u) => u && typeof u.unit === 'string');
+  const have = new Set(list.map((u) => u.unit));
+  for (const n of Array.isArray(names) ? names : []) {
+    if (!isUnitName(n) || have.has(n)) continue;
+    have.add(n);
+    list.push({ unit: n, pending: true, packages: [] });
+  }
+  return list;
+}
+
 export function unitCommands(unit) {
   const u = unit?.unit;
   if (!isUnitName(u)) return [];

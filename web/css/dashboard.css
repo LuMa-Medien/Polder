@@ -528,6 +528,9 @@ button.dv-ops-link { border: none; font: inherit; font-weight: 600; justify-self
 .opsd-kv dt { color: var(--fg2); }
 .opsd-kv dd { margin: 0; overflow-wrap: anywhere; }
 .opsd-kv dd.lvl-bad { color: var(--danger); }
+.opsd-unitlog { margin: 8px 0 4px; }
+.opsd-unitlog h4 { font-size: 13px; font-weight: 600; color: var(--fg2); margin: 0 0 4px; }
+.opsd-unitlog .opsd-pre { max-height: 260px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* Datenbank-Last und Verursacher */
 .opsd-inst { padding-top: 12px; border-top: 1px solid rgba(127, 127, 127, 0.2); }
 .opsd-inst h3 small { font-weight: 500; color: var(--fg2); }

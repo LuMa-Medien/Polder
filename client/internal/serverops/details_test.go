@@ -644,3 +644,80 @@ func TestWebConfSkipsStoppedServer(t *testing.T) {
 		t.Fatalf("laufender nginx wird ignoriert: %v", w.certs)
 	}
 }
+
+// Journal der fehlgeschlagenen Units: letzte Zeilen, bereinigt, je Fehlerzeitpunkt zwischengespeichert.
+func TestFailedUnitLog(t *testing.T) {
+	since := "1793000000"
+	journal := "2026-10-15T12:00:00+0000 web1 backup.sh[123]: Verbindung zu 203.0.113.7 fehlgeschlagen\n" +
+		"2026-10-15T12:00:01+0000 web1 backup.sh[123]: login password=geheim123 abgelehnt\n" +
+		"2026-10-15T12:00:01+0000 web1 systemd[1]: backup.service: Main process exited, code=exited, status=1/FAILURE\n"
+	f := &fakeExec{have: map[string]bool{"systemctl": true, "journalctl": true}}
+	f.handler = func(argv []string, out io.Writer) error {
+		switch argv[0] {
+		case "systemctl":
+			_, _ = io.WriteString(out, "Id=backup.service\nResult=exit-code\nExecMainStatus=1\nStateChangeTimestamp=@"+since+"\n")
+		case "journalctl":
+			_, _ = io.WriteString(out, journal)
+		}
+		return nil
+	}
+	c := &Collector{Exec: f, now: func() time.Time { return time.Unix(1793000200, 0) }}
+	ctx := context.Background()
+	got := c.failedUnitDetails(ctx, []string{"backup.service"})
+	if len(got) != 1 || len(got[0].Log) != 3 {
+		t.Fatalf("%+v", got)
+	}
+	log := strings.Join(got[0].Log, "\n")
+	if strings.Contains(log, "203.0.113.7") || strings.Contains(log, "geheim123") || !strings.Contains(log, "status=1/FAILURE") {
+		t.Fatal(log)
+	}
+	journalCalls := func() (n int, last string) {
+		for _, call := range f.calls {
+			if call[0] == "journalctl" {
+				n++
+				last = strings.Join(call, " ")
+			}
+		}
+		return n, last
+	}
+	if n, last := journalCalls(); n != 1 || last != "journalctl --no-pager -q -o short-iso -n 15 -u backup.service" {
+		t.Fatal(n, last)
+	}
+	// gleicher Fehlerzeitpunkt: zwischengespeichert
+	c.failedUnitDetails(ctx, []string{"backup.service"})
+	if n, _ := journalCalls(); n != 1 {
+		t.Fatal("journalctl erneut gefragt")
+	}
+	// erneut fehlgeschlagen (neuer Zeitpunkt): neu lesen
+	since = "1793000500"
+	c.failedUnitDetails(ctx, []string{"backup.service"})
+	if n, _ := journalCalls(); n != 2 {
+		t.Fatal("neuer Fehler nicht gelesen")
+	}
+	// nicht mehr fehlgeschlagen: aus dem Zwischenspeicher
+	c.failedUnitDetails(ctx, nil)
+	c.failedUnitDetails(ctx, []string{"other.service"})
+	if _, ok := c.unitLogs["backup.service"]; ok {
+		t.Fatal("Zwischenspeicher nicht bereinigt")
+	}
+}
+
+// Ändern sich die fehlgeschlagenen Units, gehen die Details sofort mit (ohne Mindestabstand).
+func TestDetailsDueOnFailedChange(t *testing.T) {
+	now := time.Unix(1793000000, 0)
+	c := &Collector{now: func() time.Time { return now }}
+	c.details, c.detailsKey = &api.OpsDetails{}, "a"
+	c.detSentKey, c.detSentAt = "b", now.Add(-time.Minute)
+	if c.detailsDue(now) {
+		t.Fatal("geänderte Details vor detailsMinGap gesendet")
+	}
+	c.detFailed, c.detSentFailed = "neu", "alt"
+	if !c.detailsDue(now) {
+		t.Fatal("geänderte fehlgeschlagene Units nicht sofort gesendet")
+	}
+	// Bestätigung übernimmt Prüfsumme und Units
+	c.Sent("ops" + partSep + "details:a/neu")
+	if c.detSentKey != "a" || c.detSentFailed != "neu" || c.detailsDue(now) {
+		t.Fatalf("%q %q", c.detSentKey, c.detSentFailed)
+	}
+}

@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -209,6 +210,18 @@ type pkgEntry struct {
 	at   time.Time
 }
 
+// Journal der fehlgeschlagenen Units: die letzten unitLogLines Zeilen für höchstens unitLogUnits Units, je Unit und
+// Zeitpunkt des Fehlers zwischengespeichert (journalctl nur, wenn eine Unit neu bzw. erneut fehlgeschlagen ist).
+const (
+	unitLogLines = 15
+	unitLogUnits = 10
+)
+
+type unitLogEntry struct {
+	since int64
+	lines []string
+}
+
 // parseShowBlocks liest „systemctl show“ für mehrere Units (Blöcke durch Leerzeilen getrennt; die Reihenfolge
 // der Eigenschaften legt systemd fest, Id steht also nicht unbedingt vorn).
 func parseShowBlocks(out string) []map[string]string {
@@ -302,9 +315,54 @@ func (c *Collector) failedUnitDetails(ctx context.Context, units []string) []api
 			f.UnitFile = &p
 			f.Packages = c.unitPackages(ctx, p, now)
 		}
+		if len(out) < unitLogUnits {
+			f.Log = c.unitLog(ctx, u, f.Since)
+		}
 		out = append(out, f)
 	}
+	// Zwischenspeicher: nur noch fehlgeschlagene Units behalten
+	for k := range c.unitLogs {
+		if !slices.Contains(names, k) {
+			delete(c.unitLogs, k)
+		}
+	}
 	return out
+}
+
+// unitLog: die letzten Zeilen des Journals einer fehlgeschlagenen Unit („journalctl -u“, feste Argumente,
+// Zeitlimit), bereinigt wie die Fehlerprotokolle (keine Zugangsdaten, keine öffentlichen Adressen). Ohne
+// journalctl nil.
+func (c *Collector) unitLog(ctx context.Context, unit string, since *time.Time) []string {
+	var key int64
+	if since != nil {
+		key = since.Unix()
+	}
+	if e, ok := c.unitLogs[unit]; ok && e.since == key && key != 0 {
+		return e.lines
+	}
+	if _, err := c.Exec.LookPath("journalctl"); err != nil {
+		return nil
+	}
+	jctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	text, err := run(jctx, c.Exec, "journalctl", "--no-pager", "-q", "-o", "short-iso", "-n", strconv.Itoa(unitLogLines), "-u", unit)
+	cancel()
+	if err != nil && text == "" {
+		return nil
+	}
+	var lines []string
+	for _, l := range strings.Split(text, "\n") {
+		if l = sanitizeMessage(l); l != "" {
+			lines = append(lines, l)
+		}
+	}
+	if len(lines) > unitLogLines {
+		lines = lines[len(lines)-unitLogLines:]
+	}
+	if c.unitLogs == nil {
+		c.unitLogs = map[string]unitLogEntry{}
+	}
+	c.unitLogs[unit] = unitLogEntry{key, lines}
+	return lines
 }
 
 // unitPackages: Paket(e) einer Unit-Datei per „dpkg -S <Datei>“ (bei usrmerge auch unter dem anderen Pfad).

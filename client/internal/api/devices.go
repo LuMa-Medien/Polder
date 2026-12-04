@@ -614,6 +614,8 @@ type FailedUnit struct {
 	ExecMainStatus *int       `json:"execMainStatus"`
 	Packages       []string   `json:"packages"`
 	UnitFile       *string    `json:"unitFile"`
+	// Log: die letzten Zeilen des Journals der Unit (bereinigt wie die Fehlerprotokolle), älteste zuerst
+	Log []string `json:"log,omitempty"`
 }
 
 // HTTP5xxDetails: 5xx-Antworten der letzten windowHours Stunden aus den Zugriffsprotokollen (Pfade ohne

@@ -456,6 +456,8 @@ export default {
   'dashboard.ov.package': 'Paket',
   'dashboard.ov.unit_file': 'Unit-Datei',
   'dashboard.ov.cmds_for': 'Befehle für {unit}',
+  'dashboard.ov.unit_log': 'Letzte Meldungen (Journal)',
+  'dashboard.ov.unit_pending': 'Gerade fehlgeschlagen – Ergebnis, Paket und Meldungen folgen mit dem nächsten Bericht des Agents (in der Regel innerhalb einer Minute).',
   'dashboard.ov.odd_unit': 'Ungewöhnlicher Unit-Name – keine Befehle.',
   'dashboard.ov.no_failed': 'Keine fehlgeschlagenen Units gemeldet.',
   'dashboard.ov.no_runtime': 'Noch keine Angaben zu laufenden Diensten, Ports und Containern (polder-agent aktualisieren bzw. fünf Minuten nach dem Start abwarten).',

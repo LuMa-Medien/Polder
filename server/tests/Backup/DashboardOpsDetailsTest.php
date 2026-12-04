@@ -92,7 +92,8 @@ final class DashboardOpsDetailsTest extends BackupTestCase
                 ['package' => 'openssl', 'installed' => '3.0.15-1', 'candidate' => '3.0.17-1', 'security' => true, 'origin' => 'trixie-security'],
             ],
             'failedUnits' => [['unit' => 'certbot.service', 'description' => 'Certbot', 'result' => 'exit-code', 'since' => $this->at(-1),
-                'execMainStatus' => 1, 'packages' => ['certbot'], 'unitFile' => '/lib/systemd/system/certbot.service'],
+                'execMainStatus' => 1, 'packages' => ['certbot'], 'unitFile' => '/lib/systemd/system/certbot.service',
+                'log' => ['2026-10-15T12:00:01+0000 web1 certbot[1]: Challenge failed', 42, str_repeat('x', 500), "mit\nUmbruch"]],
                 ['unit' => 'backup.mount', 'description' => 'Backup', 'result' => 'exit-code', 'since' => null, 'execMainStatus' => null, 'packages' => [], 'unitFile' => null]],
             'http5xx' => ['source' => 'nginx', 'windowHours' => 24,
                 'top' => [['host' => 'shop.example.org', 'method' => 'GET', 'path' => '/api/x', 'status' => 502, 'count' => 37, 'lastAt' => $this->at(0)]],
@@ -191,8 +192,13 @@ final class DashboardOpsDetailsTest extends BackupTestCase
         self::assertSame([['server' => 'nginx', 'config' => '/etc/nginx/sites-enabled/old.example.org', 'serverNames' => ['old.example.org'], 'active' => true]], $d['tls'][0]['usedIn']);
         self::assertSame(['openssl', 'curl'], array_column($d['updates'], 'package'));
         self::assertSame(['certbot'], $d['failedUnits'][0]['packages']);
+        // Journal-Zeilen: nur Text, gekürzt, Steuerzeichen ersetzt
+        self::assertSame('2026-10-15T12:00:01+0000 web1 certbot[1]: Challenge failed', $d['failedUnits'][0]['log'][0]);
+        self::assertCount(3, $d['failedUnits'][0]['log']);
+        self::assertSame(400, mb_strlen($d['failedUnits'][0]['log'][1]));
+        self::assertSame('mit Umbruch', $d['failedUnits'][0]['log'][2]);
         // Agent: since/execMainStatus/unitFile ohne Angabe null, packages leer; Host leer → null; origin = Suite
-        self::assertSame(['unit' => 'backup.mount', 'description' => 'Backup', 'result' => 'exit-code', 'since' => null, 'execMainStatus' => null, 'packages' => [], 'unitFile' => null], $d['failedUnits'][1]);
+        self::assertSame(['unit' => 'backup.mount', 'description' => 'Backup', 'result' => 'exit-code', 'since' => null, 'execMainStatus' => null, 'packages' => [], 'unitFile' => null, 'log' => []], $d['failedUnits'][1]);
         self::assertNull($d['http5xx']['recent'][1]['host']);
         self::assertSame('trixie-security', $d['updates'][0]['origin']);
         self::assertSame(502, $d['http5xx']['top'][0]['status']);
@@ -269,7 +275,7 @@ final class DashboardOpsDetailsTest extends BackupTestCase
         self::assertCount(OpsDetailsInput::MAX_SERVER_NAMES, $n['tls'][0]['usedIn'][0]['serverNames'] ?? []);
         self::assertFalse($n['tls'][0]['usedIn'][0]['active'] ?? true);
         self::assertSame([['package' => 'libssl3:amd64', 'installed' => null, 'candidate' => null, 'security' => false, 'origin' => null]], $d['updates']);
-        self::assertSame([['unit' => 'php8.4-fpm.service', 'description' => null, 'result' => null, 'since' => null, 'execMainStatus' => null, 'packages' => ['php8.4-fpm'], 'unitFile' => null]], $d['failedUnits']);
+        self::assertSame([['unit' => 'php8.4-fpm.service', 'description' => null, 'result' => null, 'since' => null, 'execMainStatus' => null, 'packages' => ['php8.4-fpm'], 'unitFile' => null, 'log' => []]], $d['failedUnits']);
         self::assertSame(['source' => null, 'windowHours' => null], array_intersect_key($d['http5xx'], array_flip(['source', 'windowHours'])));
         self::assertSame([['host' => 'a.example:8443', 'method' => null, 'path' => '/login', 'status' => 502, 'count' => 3, 'lastAt' => null]], $d['http5xx']['top'], 'ohne Query-String');
         self::assertSame('/y', $d['http5xx']['recent'][0]['path']);

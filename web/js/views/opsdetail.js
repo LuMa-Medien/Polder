@@ -18,7 +18,7 @@ import {
   flavorLabel, formatAvailability, formatCpu, formatDuration, formatInt, formatPct, formatSecs, groupName, hourRange, httpSummary,
   instanceCounters, instanceLabel, isFingerprint, kindLabel, logSources, moduleSourceLabel, newestFirst, notablePlugins, phpExtensionSummary,
   shortTime, sinceText, sortByLoad, sortCerts, sortContainers, sortHosts, sortPeaks, sortPorts, sortRunning, sortStatements, sortTop,
-  sortUpdates, statementsHint, unitCommands, unitLabel, updateCommands, useLabel,
+  sortUpdates, statementsHint, mergeFailedUnits, unitCommands, unitLabel, updateCommands, useLabel,
 } from '../opsdetail.js';
 
 const when = (v) => {
@@ -255,18 +255,23 @@ export function openOpsDetail({ server, tab = 'tls', onChanged = null, user = nu
       const lines = unitCommands(u);
       return h('section', { class: 'opsd-sec opsd-unit' },
         h('h3', null, u.unit, u.description ? h('small', null, ` – ${u.description}`) : null),
-        h('dl', { class: 'opsd-kv' },
+        u.pending ? null : h('dl', { class: 'opsd-kv' },
           h('div', null, h('dt', null, t('dashboard.ov.th_result')), h('dd', { class: 'lvl-bad' }, u.result || 'failed', Number.isInteger(u.execMainStatus) ? t('dashboard.ov.exit_status', { n: u.execMainStatus }) : '')),
           h('div', null, h('dt', null, t('dashboard.ov.since')), h('dd', null, when(u.since))),
           h('div', null, h('dt', null, t('dashboard.ov.package')), h('dd', null, (u.packages || []).join(', ') || t('dashboard.od.cstate.unknown'))),
           u.unitFile ? h('div', null, h('dt', null, t('dashboard.ov.unit_file')), h('dd', { class: 'opsd-path' }, u.unitFile)) : null),
+        u.pending ? note(t('dashboard.ov.unit_pending')) : null,
+        Array.isArray(u.log) && u.log.length
+          ? h('div', { class: 'opsd-unitlog' }, h('h4', null, t('dashboard.ov.unit_log')), h('pre', { class: 'opsd-pre' }, h('code', null, u.log.join('\n'))))
+          : null,
         lines.length ? commandBlock(lines, t('dashboard.ov.cmds_for', { unit: u.unit })) : note(t('dashboard.ov.odd_unit'), 'opsd-warn'));
     }));
   }
 
   /** Was läuft: Dienste, Timer, Ports, Container (umschaltbar, mit Suche); fehlgeschlagene Units darüber. */
   function unitsView() {
-    const units = Array.isArray(data.failedUnits) ? data.failedUnits : [];
+    // Namen aus der Kachel ergänzen: fehlerhafte Units stehen sofort in der Liste, auch bevor die Details da sind
+    const units = mergeFailedUnits(data.failedUnits, server?.ops?.services?.failedNames);
     const rt = data.runtime && typeof data.runtime === 'object' ? data.runtime : null;
     const parts = [units.length ? failedUnitsView(units) : note(t('dashboard.ov.no_failed'))];
     if (!rt) {
