@@ -54,6 +54,23 @@ final class AdminNotifier implements Notifier, UserNotifier
         }
     }
 
+    public function sendReported(string $level, string $title, string $body, ?string $dedupeKey = null, int $dedupeSeconds = 3600): bool
+    {
+        try {
+            $r = $this->deliver($level, $title, $body, $dedupeKey, $dedupeSeconds);
+        } catch (\Throwable $e) {
+            $this->safeLog('error', 'Benachrichtigung fehlgeschlagen', ['error' => $e->getMessage()]);
+            return false;
+        }
+        if ($r['rate_limited']) {
+            return false;
+        }
+        if ($r['suppressed']) {
+            return true; // entprellt: schon zugestellt
+        }
+        return $r['push_sent'] > 0 || $r['mail_sent'] || (!$r['push_configured'] && !$r['mail_configured']);
+    }
+
     /**
      * Wie send(), liefert aber einen Bericht (für notify:test / notify:send).
      *

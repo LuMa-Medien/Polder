@@ -120,7 +120,8 @@ final class UpdateCheck
         }
         $notified = $this->db->value("SELECT value->>'version' FROM system_state WHERE key = ?", [self::NOTIFIED_KEY]);
         if ($notified !== $release['version']) {
-            $this->notifier->send(
+            // nur als gemeldet vermerken, wenn die Meldung angekommen ist – sonst beim nächsten Lauf erneut
+            $delivered = $this->notifier->sendReported(
                 Notifier::INFO,
                 Translator::m('notify.update_available.title', ['version' => $release['version']]),
                 Translator::m('notify.update_available.body', [
@@ -130,6 +131,9 @@ final class UpdateCheck
                 'update:' . $release['version'],
                 400 * 86400,
             );
+            if (!$delivered) {
+                return $release['version'];
+            }
             $this->db->exec(
                 'INSERT INTO system_state (key, value, updated_at) VALUES (?, ?::jsonb, now())
                  ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()',

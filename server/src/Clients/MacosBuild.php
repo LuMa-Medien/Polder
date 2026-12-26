@@ -57,12 +57,16 @@ final class MacosBuild
         return ['token' => $token, 'expiresAt' => gmdate(DATE_ATOM, $expires)];
     }
 
-    /** Token prüfen; liefert den gespeicherten Zustand. */
-    public function requireToken(?string $token): array
+    /**
+     * Token prüfen; liefert den gespeicherten Zustand. Ein verbrauchtes Token (Paket veröffentlicht) gilt nur noch für
+     * die Wiederholung des letzten Teils ($allowDone), sonst nicht.
+     */
+    public function requireToken(?string $token, bool $allowDone = false): array
     {
         $state = $this->state();
         if ($token === null || $token === '' || $state === null || !is_string($state['hash'] ?? null)
-            || !hash_equals($state['hash'], hash('sha256', $token)) || (int) ($state['expires'] ?? 0) < time()) {
+            || !hash_equals($state['hash'], hash('sha256', $token)) || (int) ($state['expires'] ?? 0) < time()
+            || (($state['done'] ?? false) === true && !$allowDone)) {
             throw new ApiException(403, 'build_token_invalid', 'err.build_token_invalid');
         }
         return $state;
@@ -70,13 +74,16 @@ final class MacosBuild
 
     /**
      * Einen Teil des Pakets annehmen (Teile der Reihe nach, 0 … total-1). Nach dem letzten Teil: Prüfsumme
-     * vergleichen, veröffentlichen, Token verwerfen. Liefert den veröffentlichten Eintrag oder null (noch nicht fertig).
+     * vergleichen, veröffentlichen, Token verbrauchen. Liefert den veröffentlichten Eintrag oder null (noch nicht fertig).
+     *
+     * Wiederholung (curl --retry, Antwort ging verloren): der zuletzt angenommene Teil darf erneut kommen – er ersetzt
+     * sich selbst (Datei wird auf den Stand davor gekürzt); der letzte Teil nach der Veröffentlichung liefert den Eintrag.
      *
      * @return array<string, mixed>|null
      */
     public function receivePart(string $token, int $index, int $total, StreamInterface $body, string $sha256, string $version): ?array
     {
-        $state = $this->requireToken($token);
+        $state = $this->requireToken($token, true);
         if ($total < 1 || $total > intdiv(self::SIZE_MAX, 1024 * 1024) || $index < 0 || $index >= $total) {
             throw ApiException::validation(['part' => 'err.invalid_format']);
         }
@@ -86,8 +93,17 @@ final class MacosBuild
         if (!preg_match('/^v?[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$/', $version)) {
             throw ApiException::validation(['version' => 'err.invalid_format']);
         }
+        $sameRun = $total === (int) ($state['total'] ?? -1) && hash_equals((string) ($state['sha'] ?? ''), $sha256);
+        if (($state['done'] ?? false) === true) {
+            $published = $this->published();
+            if ($sameRun && $index === $total - 1 && $published !== null && $published['sha256'] === $sha256) {
+                return $published; // letzter Teil wiederholt: schon veröffentlicht
+            }
+            throw new ApiException(403, 'build_token_invalid', 'err.build_token_invalid');
+        }
         $expected = (int) ($state['next'] ?? 0);
-        if ($index !== $expected) {
+        $resend = $sameRun && $expected > 0 && $index === $expected - 1;
+        if ($index !== $expected && !$resend) {
             throw new ApiException(409, 'build_part_order', 'err.conflict', ['expected' => $expected]);
         }
         $updir = $this->dir() . '/upload';
@@ -95,10 +111,16 @@ final class MacosBuild
             throw new ApiException(503, 'build_dir_missing', 'err.build_dir_missing');
         }
         $part = $updir . '/' . self::FILE . '.part';
-        $fh = @fopen($part, $index === 0 ? 'wb' : 'ab');
+        clearstatcache(true, $part);
+        // Anfang dieses Teils: bei Wiederholung der gespeicherte, sonst das Ende des zuletzt angenommenen Teils (nicht das
+        // Dateiende: ein abgebrochener Teil kann Reste hinterlassen haben, die abgeschnitten werden)
+        $offset = $index === 0 ? 0 : (int) ($resend ? ($state['offset'] ?? 0) : ($state['end'] ?? @filesize($part)));
+        $fh = @fopen($part, $index === 0 ? 'wb' : 'cb');
         if ($fh === false) {
             throw new ApiException(503, 'build_dir_missing', 'err.build_dir_missing');
         }
+        ftruncate($fh, $offset);
+        fseek($fh, $offset);
         $written = 0;
         try {
             while (!$body->eof()) {
@@ -122,7 +144,7 @@ final class MacosBuild
             throw ApiException::validation(['part' => 'err.invalid_format']);
         }
         if ($index < $total - 1) {
-            $this->saveState(['next' => $index + 1] + $state);
+            $this->saveState(['next' => $index + 1, 'offset' => $offset, 'end' => $offset + $written, 'total' => $total, 'sha' => $sha256] + $state);
             return null;
         }
         // letzter Teil: vollständig und unverändert? (xar-Archiv: macOS-Installationspaket)
@@ -144,7 +166,8 @@ final class MacosBuild
         ];
         file_put_contents($outdir . '/manifest.json.new', (string) json_encode($entry, JSON_UNESCAPED_SLASHES));
         rename($outdir . '/manifest.json.new', $outdir . '/manifest.json');
-        $this->db->exec('DELETE FROM system_state WHERE key = ?', [self::STATE_KEY]); // Token verbraucht
+        // Token verbraucht (gilt nur noch für die Wiederholung dieses letzten Teils)
+        $this->saveState(['done' => true, 'next' => $total, 'total' => $total, 'sha' => $sha256] + $state);
         return $entry;
     }
 

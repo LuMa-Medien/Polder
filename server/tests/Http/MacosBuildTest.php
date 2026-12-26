@@ -77,6 +77,42 @@ final class MacosBuildTest extends HttpTestCase
         $this->assertError($this->request('GET', '/clients/macos/source', null, ['X-Polder-Build-Token' => $t['token']]), 403, 'build_token_invalid');
     }
 
+    /** Gesamtprüfung (niedrig): Wiederholung eines Teils (Antwort verloren, curl --retry) bricht den Upload nicht ab. */
+    public function testRetriedPartIsAcceptedOnce(): void
+    {
+        $pkg = 'xar!' . random_bytes(3000);
+        $sha = hash('sha256', $pkg);
+        [$a, $b, $c] = [substr($pkg, 0, 1000), substr($pkg, 1000, 1000), substr($pkg, 2000)];
+        $t = $this->token()['token'];
+        self::assertSame(202, $this->put(0, 3, $a, $t, $sha)->getStatusCode());
+        self::assertSame(202, $this->put(0, 3, $a, $t, $sha)->getStatusCode(), 'Teil 0 wiederholt');
+        self::assertSame(202, $this->put(1, 3, $b, $t, $sha)->getStatusCode());
+        self::assertSame(202, $this->put(1, 3, $b, $t, $sha)->getStatusCode(), 'Teil 1 wiederholt');
+        $this->assertError($this->put(0, 3, $a, $t, $sha), 409, 'build_part_order');
+        $res = $this->put(2, 3, $c, $t, $sha);
+        self::assertSame(200, $res->getStatusCode(), (string) $res->getBody());
+        self::assertSame(strlen($pkg), $this->json($res)['published']['size'], 'keine doppelten Daten');
+        $res = $this->put(2, 3, $c, $t, $sha);
+        self::assertSame(200, $res->getStatusCode(), 'letzter Teil wiederholt: schon veröffentlicht');
+        self::assertSame($sha, $this->json($res)['published']['sha256']);
+        $this->assertError($this->request('GET', '/clients/macos/source', null, ['X-Polder-Build-Token' => $t]), 403, 'build_token_invalid');
+        $this->assertError($this->put(0, 1, $pkg, $t, $sha), 403, 'build_token_invalid');
+    }
+
+    /** Abgebrochener Teil (Grenze überschritten, Prozessende) hinterlässt Reste: der nächste Versuch schneidet sie ab. */
+    public function testAbortedPartLeavesNoGarbage(): void
+    {
+        $pkg = 'xar!' . random_bytes(3000);
+        $sha = hash('sha256', $pkg);
+        [$a, $b] = [substr($pkg, 0, 1000), substr($pkg, 1000)];
+        $t = $this->token()['token'];
+        self::assertSame(202, $this->put(0, 2, $a, $t, $sha)->getStatusCode());
+        file_put_contents($this->state . '/upload/' . MacosBuild::FILE . '.part', random_bytes(700), FILE_APPEND);
+        $res = $this->put(1, 2, $b, $t, $sha);
+        self::assertSame(200, $res->getStatusCode(), (string) $res->getBody());
+        self::assertSame(strlen($pkg), $this->json($res)['published']['size']);
+    }
+
     public function testUploadInPartsPublishesAndConsumesToken(): void
     {
         $pkg = 'xar!' . random_bytes(3000);

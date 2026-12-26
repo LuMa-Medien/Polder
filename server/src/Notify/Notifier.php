@@ -18,4 +18,10 @@ interface Notifier
      * @param string $dedupeKey gleiche Schlüssel werden innerhalb von $dedupeSeconds nur einmal gesendet
      */
     public function send(string $level, string $title, string $body, ?string $dedupeKey = null, int $dedupeSeconds = 3600): void;
+
+    /**
+     * Wie send(), meldet aber zurück, ob die Meldung erledigt ist: true = zugestellt, schon zuvor zugestellt (entprellt)
+     * oder kein Kanal eingerichtet; false = nicht angekommen (z. B. Versand gescheitert, Mengenbegrenzung) – erneut versuchen.
+     */
+    public function sendReported(string $level, string $title, string $body, ?string $dedupeKey = null, int $dedupeSeconds = 3600): bool;
 }

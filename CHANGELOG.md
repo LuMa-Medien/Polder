@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.1.1 – security and reliability fixes
+
+- **Security (installer and client builds)**: root scripts (`install.sh`, `polder-build-clients`, local storage setup) no
+  longer follow symlinks in paths the `polder` service user can write (`/var/lib/polder`, `/var/log/polder`,
+  `/var/cache/polder`, local data directory). Directories and files there are created as `polder`; ownership and modes
+  are only set on the verified directory itself (`deploy/lib/polder-fs.sh`). Previously a compromised service user could
+  have made root change ownership or permissions of arbitrary files. Update with `polder-update`.
+- **Pinned restic checksums**: the restic binaries bundled with the Windows and macOS apps (and used in CI) are verified
+  against checksums stored in the repository instead of the `SHA256SUMS` file from the same download source.
+- **macOS app upload**: a part repeated by `curl --retry` is accepted instead of aborting the upload with 409; leftovers of
+  an aborted part are discarded.
+- **Strict ID checks**: device IDs and paging cursors are validated as real UUIDs.
+- **Update notification**: a new version only counts as notified once the push or mail was actually delivered; failed
+  notifications are retried on the next check.
+
 ## v0.1.0 – first public release
 
 Status: early. Installation and upgrade paths are new; the operations documentation under `docs/` is German-only so far.

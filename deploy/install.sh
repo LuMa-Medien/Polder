@@ -71,6 +71,7 @@ DEPLOY_DIR=$SCRIPT_DIR
 # Zweisprachige Ausgaben (msg KEY …): --lang=de|en, POLDER_LANG, sonst LANG; Standard en
 # shellcheck source=lib/polder-i18n.sh
 . "$DEPLOY_DIR/lib/polder-i18n.sh"
+. "$DEPLOY_DIR/lib/polder-fs.sh"
 polder_lang_from_args "$@"
 # Abfrage der Installationsantworten (install.conf), lokaler Speicher
 # shellcheck source=lib/polder-configure.sh
@@ -188,7 +189,14 @@ render_file() {
 }
 
 # ensure_dir PFAD MODUS BESITZER:GRUPPE
+# Verzeichnisse von polder über polder_dir (polder-fs.sh): in Bereichen, die polder beschreiben kann, folgt root dort
+# keinem Pfad. Andere Besitzer in solchen Bereichen: Abbruch statt einem womöglich getauschten Pfad folgen.
 ensure_dir() {
+    if [[ $3 == polder:polder ]]; then
+        polder_dir "$1" "$2" || die "$(msg inst_unsafe_path "$1")"
+        return
+    fi
+    polder_controls "$1" && die "$(msg inst_unsafe_path "$1")"
     mkdir -p "$1"
     chown "$3" "$1"
     chmod "$2" "$1"
@@ -310,14 +318,15 @@ step_users() {
     # restic-Cache der Geräte-Backups (Worker backup und PHP-FPM teilen ihn über die Gruppe polder)
     ensure_dir /var/cache/polder/restic 2770 polder:polder
     # PHP legt error_log mit 0644 an; mit 0664 kann logrotate (läuft als polder) die Datei von polder-api kürzen
-    if [[ ! -e /var/log/polder/php-error.log ]]; then
-        install -m 0664 -o polder-api -g polder /dev/null /var/log/polder/php-error.log
+    # /var/log/polder gehört polder: Datei als polder-api anlegen (Gruppe polder über setgid), nicht als root
+    if [[ ! -e /var/log/polder/php-error.log && ! -L /var/log/polder/php-error.log ]]; then
+        runuser -u polder-api -- install -m 0664 /dev/null /var/log/polder/php-error.log
     fi
 
     # Standard-ACL: neue Dateien in diesen Verzeichnissen sind immer für die Gruppe polder
     # les- und schreibbar (egal welche umask der Ersteller hat: polder oder polder-api).
     for d in /var/lib/polder /var/log/polder /var/cache/polder; do
-        setfacl -R -d -m u::rwx,g::rwx,o::- "$d"
+        setfacl -R -P -d -m u::rwx,g::rwx,o::- "$d"   # -P: keinen Symlinks folgen
     done
 
     if [[ ! -f $ENV_FILE ]]; then

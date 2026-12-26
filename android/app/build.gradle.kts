@@ -34,7 +34,7 @@ android {
         targetSdk = 36
         // Fortlaufende Versionsnummer (polder-build-clients setzt sie je Build), Name aus der Produktversion
         versionCode = cfg("POLDER_VERSION_CODE", "1").trim().toIntOrNull() ?: 1
-        versionName = cfg("POLDER_VERSION_NAME", "0.1.0").trim().ifEmpty { "0.1.0" }
+        versionName = cfg("POLDER_VERSION_NAME", "0.1.1").trim().ifEmpty { "0.1.1" }
 
         // Keine fest eingebauten Server, Google- oder Firebase-Werte: Die App fragt nach der Server-Adresse und holt
         // Anmeldewege und Push-Werte vom Server (GET /auth/config). Baut eine Installation die App selbst, kann sie

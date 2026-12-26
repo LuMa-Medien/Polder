@@ -251,10 +251,34 @@ final class DashboardSoftwareTest extends BackupTestCase
         foreach (['bookworm', 'proxy_fcgi', 'opcache', 'postgis', 'shop-app', 'ghcr.io', 'certbot.timer', '5432', 'wp-login', '/api/login', 'nodesource',
             'software', 'runtime', 'packages', '401_403', 'Postfix', 'wp-toolkit', 'grafana', 'build01', 'composeProject', '8080'] as $needle) {
             foreach (['Display' => $display, 'Dashboard' => $dashboard, 'Geräteliste' => $devices] as $where => $body) {
-                self::assertStringNotContainsString($needle, $body, "$where verrät „{$needle}“");
+                self::assertNotLeaked($needle, $body, $where);
             }
         }
         self::assertSame([], $this->push->sent);
         self::assertSame([], $this->mailer->mails);
+    }
+
+    /** Zahlen nur als eigener Wert (Port, „:8080“, „8080/tcp“) – nicht als Teil zufälliger UUIDs oder Tokens. */
+    private static function assertNotLeaked(string $needle, string $body, string $where): void
+    {
+        if (ctype_digit($needle)) {
+            self::assertDoesNotMatchRegularExpression('/(?<![0-9A-Za-z_-])' . $needle . '(?![0-9A-Za-z_-])/', $body, "$where verrät „{$needle}“");
+        } else {
+            self::assertStringNotContainsString($needle, $body, "$where verrät „{$needle}“");
+        }
+    }
+
+    /** Gesamtprüfung (niedrig): Zahlen in zufälligen UUIDs/Tokens sind kein Fund (vorher zufällig rot), als eigener Wert schon. */
+    public function testNumericNeedleIgnoresRandomIds(): void
+    {
+        self::assertNotLeaked('8080', '{"id":"0f8fad5b-8080-469f-a165-708677289508","token":"Ab8080Cd"}', 'Test');
+        foreach (['{"port":8080}', '"listen":"0.0.0.0:8080"', '"8080/tcp"'] as $leak) {
+            try {
+                self::assertNotLeaked('8080', $leak, 'Test');
+                self::fail('nicht erkannt: ' . $leak);
+            } catch (\PHPUnit\Framework\ExpectationFailedException $e) {
+                self::assertStringContainsString('verrät', $e->getMessage());
+            }
+        }
     }
 }

@@ -108,6 +108,20 @@ final class UpdateCheckTest extends HttpTestCase
         self::assertSame('polder-update', $s['command']);
     }
 
+    /** Gesamtprüfung (niedrig): nicht angekommene Benachrichtigung gilt nicht als gemeldet – nächster Lauf versucht erneut. */
+    public function testFailedNotificationIsRetried(): void
+    {
+        $check = $this->check([self::release('v0.2.0'), self::release('v0.2.0'), self::release('v0.2.0')]);
+        $this->notifier->deliveredResult = false;
+        $check->run();
+        self::assertCount(1, $this->notifier->sent);
+        $this->notifier->deliveredResult = true;
+        $check->run();
+        self::assertCount(2, $this->notifier->sent, 'erneuter Versuch');
+        $check->run();
+        self::assertCount(2, $this->notifier->sent, 'danach einmal genug');
+    }
+
     public function testSameOrOlderVersionAndErrorsOnlyLog(): void
     {
         $check = $this->check([

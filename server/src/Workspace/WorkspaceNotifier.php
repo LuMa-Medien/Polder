@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Polder\Workspace;
 
+use Polder\Crypto\Uuid;
 use Polder\I18n\Translator;
 use Polder\Db\Database;
 use Polder\Jobs\JobHandler;
@@ -54,7 +55,7 @@ final class WorkspaceNotifier implements JobHandler
     public function handle(array $payload): void
     {
         $id = (string) ($payload['workspace_id'] ?? '');
-        if (!preg_match('/^[0-9a-f-]{36}$/', $id) || $this->flush($id)) {
+        if (!Uuid::isValid($id) || $this->flush($id)) {
             return;
         }
         $wait = $this->db->value(

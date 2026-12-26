@@ -207,6 +207,13 @@ Ein- und ausschalten: Verwaltung → Einstellungen → „Apps und Agent“. Von
 agent|windows|android] [--force]`. Die Apps fragen beim Koppeln bzw. Anmelden nach der Adresse des Servers und
 holen alle weiteren Werte von dort.
 
+restic für die Windows- und macOS-App wird gegen fest hinterlegte Prüfsummen geprüft (nicht gegen die `SHA256SUMS`
+derselben Quelle). Der Upload von `Polder.pkg` verträgt Wiederholungen eines Teils (`curl --retry`).
+
+Root-Skripte (`install.sh`, `polder-build-clients`) legen in Bereichen, die der Dienstnutzer `polder` beschreiben kann
+(`/var/lib/polder`, `/var/log/polder`, `/var/cache/polder`, lokaler Daten-Speicher), Ordner und Dateien nur als `polder`
+an und folgen dort keinen Symlinks (`deploy/lib/polder-fs.sh`; Test `deploy/tests/polder-fs-test.sh`).
+
 ### 2.9 Konten
 
 Neue Konten: je nach Einstellung „Neue Konten“ registrieren sich Personen selbst und warten auf Freischaltung

@@ -34,16 +34,17 @@ jobs:
           tools: composer
       - name: Medienwerkzeuge
         run: sudo apt-get update -q && sudo apt-get install -y -q libimage-exiftool-perl libvips-tools ffmpeg libraw-bin
-      - name: restic 0.18.1 (offizielles Release, SHA-256 geprüft; RealRestic-Tests brauchen ≥ 0.17)
+      - name: restic 0.18.1 (offizielles Release, SHA-256 fest hinterlegt; RealRestic-Tests brauchen ≥ 0.17)
         env:
           RESTIC_VERSION: "0.18.1"
+          # Prüfsumme fest im Workflow (nicht aus derselben Quelle wie die Datei); bei neuer Version mit anpassen
+          RESTIC_SHA256: "680838f19d67151adba227e1570cdd8af12c19cf1735783ed1ba928bc41f363d"
         working-directory: ${{ runner.temp }}
         run: |
           asset="restic_${RESTIC_VERSION}_linux_amd64.bz2"
           base="https://github.com/restic/restic/releases/download/v${RESTIC_VERSION}"
           curl -fsSLO --retry 3 "$base/$asset"
-          curl -fsSLO --retry 3 "$base/SHA256SUMS"
-          grep -E "[[:space:]]\*?${asset}\$" SHA256SUMS | sha256sum -c -
+          echo "${RESTIC_SHA256}  ${asset}" | sha256sum -c -
           bunzip2 -c "$asset" > restic
           sudo install -m 0755 restic /usr/local/bin/restic
           restic version
@@ -59,7 +60,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Deploy-Skripte prüfen
         run: |
-          for f in deploy/install.sh deploy/lib/*.sh deploy/bin/* deploy/agent/install.sh scripts/check-public.sh; do bash -n "$f"; done
-          shellcheck -S warning -e SC1091,SC2034 deploy/install.sh deploy/lib/*.sh deploy/bin/* deploy/agent/install.sh scripts/check-public.sh
+          for f in deploy/install.sh deploy/lib/*.sh deploy/bin/* deploy/tests/*.sh deploy/agent/install.sh scripts/check-public.sh; do bash -n "$f"; done
+          shellcheck -S warning -e SC1091,SC2034 deploy/install.sh deploy/lib/*.sh deploy/bin/* deploy/tests/*.sh deploy/agent/install.sh scripts/check-public.sh
+      - name: Root-Skripte folgen keinen Symlinks des Dienstnutzers (deploy/tests/polder-fs-test.sh)
+        run: sudo deploy/tests/polder-fs-test.sh
+      - name: restic-Prüfsummen fest hinterlegt (deploy/tests/pinned-checksums-test.sh)
+        run: deploy/tests/pinned-checksums-test.sh
       - name: Keine Geheimnisse oder Instanzangaben (scripts/check-public.sh)
         run: scripts/check-public.sh

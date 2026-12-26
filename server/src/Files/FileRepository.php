@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Polder\Files;
 
+use Polder\Crypto\Uuid;
 use Polder\Db\Database;
 use Polder\Db\Sql;
 use Polder\Http\ApiException;
@@ -340,7 +341,7 @@ final class FileRepository
         $json = base64_decode(strtr($cursor, '-_', '+/'), true);
         $v = $json === false ? null : json_decode($json, true);
         if (!is_array($v) || count($v) !== $parts || !array_is_list($v) || !is_string($v[$parts - 1])
-            || !preg_match('/^[0-9a-f-]{36}$/', $v[$parts - 1])) {
+            || !Uuid::isValid($v[$parts - 1])) {
             throw ApiException::badRequest('err.invalid_cursor');
         }
         foreach ($v as $x) {

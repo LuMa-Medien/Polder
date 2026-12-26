@@ -359,12 +359,11 @@ storage_local() {
     if [[ $STORAGE_MODE == local ]]; then
         step "Daten-Speicher lokal: $DATA_DIR"
         ensure_dir "$DATA_DIR" 2770 polder:polder
-        mkdir -p "$DATA_DIR/data"
-        chown polder:polder "$DATA_DIR/data"
+        # DATA_DIR gehört polder: Unterordner und Marker als polder anlegen (polder-fs.sh)
+        polder_dir "$DATA_DIR/data" || die "$(msg inst_unsafe_path "$DATA_DIR/data")"
         storage_guard_data "$DATA_DIR"
         if [[ ! -f $DATA_DIR/.polder-mount-marker ]]; then
-            printf 'Polder Speicher-Marker – nicht löschen. Angelegt %s UTC\n' "$(date -u '+%F %T')" > "$DATA_DIR/.polder-mount-marker"
-            chown polder:polder "$DATA_DIR/.polder-mount-marker"
+            printf 'Polder Speicher-Marker – nicht löschen. Angelegt %s UTC\n' "$(date -u '+%F %T')" | polder_write "$DATA_DIR/.polder-mount-marker" 0644
             info "Marker angelegt: $DATA_DIR/.polder-mount-marker"
         fi
         [[ -z $RESTIC_REPO_DIR ]] && ensure_dir "$DATA_DIR/restic" 2770 polder:polder

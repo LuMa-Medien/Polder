@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Polder\Media;
 
+use Polder\Crypto\Uuid;
 use Polder\Db\Database;
 use Polder\Db\Sql;
 use Polder\Http\ApiException;
@@ -250,7 +251,7 @@ final class MediaRepository
         $raw = base64_decode(strtr($cursor, '-_', '+/'), true);
         $data = $raw === false ? null : json_decode($raw, true);
         if (!is_array($data) || count($data) !== 2 || !is_string($data[0] ?? null) || !is_string($data[1] ?? null)
-            || !preg_match('/^[0-9a-f-]{36}$/', $data[1]) || strtotime($data[0]) === false) {
+            || !Uuid::isValid($data[1]) || strtotime($data[0]) === false) {
             throw ApiException::badRequest('err.invalid_cursor');
         }
         return [$data[0], $data[1]];

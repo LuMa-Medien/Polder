@@ -7,6 +7,7 @@ namespace Polder\Maintenance;
 use Polder\Backup\DeviceBrowse;
 use Polder\Backup\SnapshotTreeCache;
 use Polder\Config\Config;
+use Polder\Crypto\Uuid;
 use Polder\Db\Database;
 use Polder\Files\FilePreviewCache;
 use Polder\Jobs\JobHandler;
@@ -180,7 +181,7 @@ final class MaintenanceCleanupHandler implements JobHandler
         // objects/<blob-id>, packs/<blob-id>
         foreach (['objects', 'packs'] as $dir) {
             $removed += $this->sweep($dir, $cutoff, function (array $names) use ($dir): array {
-                $ids = array_values(array_filter($names, fn (string $n): bool => (bool) preg_match('/^[0-9a-f-]{36}$/', $n)));
+                $ids = array_values(array_filter($names, fn (string $n): bool => Uuid::isValid($n)));
                 $known = $ids === [] ? [] : array_column($this->db->all(
                     'SELECT id::text AS id FROM blobs WHERE id = ANY(?::uuid[]) AND spool_path IS NOT NULL',
                     ['{' . implode(',', $ids) . '}'],

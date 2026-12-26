@@ -22,6 +22,7 @@ set -euo pipefail
 
 # shellcheck source=../lib/polder-i18n.sh
 . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/polder-i18n.sh"
+. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/polder-fs.sh"
 
 APP_DIR=${APP_DIR:-/opt/polder}
 SRC=$APP_DIR/client
@@ -184,11 +185,18 @@ build_windows() {
     fi
     say "$(msg bcl_build_windows_4 "$VERSION")"
     local tmp; tmp=$(mktemp -d -p "$CACHE")
-    # restic für Windows aus dem offiziellen Release, gegen SHA256SUMS geprüft
+    # restic für Windows aus dem offiziellen Release; Prüfsumme fest hinterlegt (nicht aus derselben Quelle wie die
+    # Datei), für eine andere RESTIC_VERSION gegen SHA256SUMS derselben Veröffentlichung (mit Warnung)
     local base="https://github.com/restic/restic/releases/download/v$RESTIC_VERSION" asset="restic_${RESTIC_VERSION}_windows_amd64.zip"
-    curl -fsSL --retry 3 -o "$tmp/SHA256SUMS" "$base/SHA256SUMS"
     curl -fsSL --retry 3 -o "$tmp/$asset" "$base/$asset"
-    grep -E "[[:space:]]$asset\$" "$tmp/SHA256SUMS" > "$tmp/$asset.sum"
+    case $asset in
+        restic_0.18.1_windows_amd64.zip) printf '%s  %s\n' 0c1a713440578cb400d2e76208feb24f1b339426b075a21f73b6b2132692515d "$asset" > "$tmp/$asset.sum" ;;
+        *)
+            warn "restic $RESTIC_VERSION: keine fest hinterlegte Prüfsumme – Prüfung gegen SHA256SUMS derselben Quelle"
+            curl -fsSL --retry 3 -o "$tmp/SHA256SUMS" "$base/SHA256SUMS"
+            grep -E "[[:space:]]$asset\$" "$tmp/SHA256SUMS" > "$tmp/$asset.sum" || true
+            ;;
+    esac
     (cd "$tmp" && sha256sum -c "$asset.sum" >/dev/null) || { warn "$(msg bcl_build_windows_5)"; rm -rf "$tmp"; return 1; }
     (cd "$tmp" && unzip -q -o "$asset" && mv restic_*_windows_amd64.exe restic.exe)
     # Oberfläche (Wails, WebView2) und Dienst
@@ -206,19 +214,19 @@ build_windows() {
 }
 
 # ---------------------------------------------------------------------------------------------------------
-# Quellstand für den macOS-Bau auf einem Mac (nur Client, Lizenz, Version) – die API liefert ihn mit Token aus
+# Quellstand für den macOS-Bau auf einem Mac (nur Client, Lizenz, Version) – die API liefert ihn mit Token aus.
+# MACOS_DIR gehört polder: das Archiv entsteht im Cache von root und wird als polder abgelegt (polder-fs.sh).
 MACOS_DIR=${POLDER_CLIENTS_STATE_DIR:-/var/lib/polder/clients}
 prepare_macos_source() {
     local stamp tmp; stamp=$(stamp_of client LICENSE)
     if up_to_date macos-src "$stamp" && [[ -r $MACOS_DIR/macos-src.tar.gz ]]; then return 0; fi
-    install -d -o polder -g polder -m 2770 "$MACOS_DIR"
+    polder_dir "$MACOS_DIR" 2770 || return 1
     tmp=$(mktemp -d -p "$CACHE")
-    git -C "$APP_DIR" archive --format=tar HEAD client LICENSE VERSION | tar -x -C "$tmp"
-    printf 'VERSION=%s\nRESTIC_VERSION=%s\nWAILS_VERSION=%s\n' "$VERSION" "$RESTIC_VERSION" "$WAILS_VERSION" > "$tmp/BUILD_INFO"
-    tar -czf "$MACOS_DIR/macos-src.tar.gz.new" -C "$tmp" .
-    chown polder:polder "$MACOS_DIR/macos-src.tar.gz.new"
-    chmod 0640 "$MACOS_DIR/macos-src.tar.gz.new"
-    mv -f "$MACOS_DIR/macos-src.tar.gz.new" "$MACOS_DIR/macos-src.tar.gz"
+    mkdir "$tmp/src"
+    git -C "$APP_DIR" archive --format=tar HEAD client LICENSE VERSION | tar -x -C "$tmp/src"
+    printf 'VERSION=%s\nRESTIC_VERSION=%s\nWAILS_VERSION=%s\n' "$VERSION" "$RESTIC_VERSION" "$WAILS_VERSION" > "$tmp/src/BUILD_INFO"
+    tar -czf "$tmp/macos-src.tar.gz" -C "$tmp/src" .
+    polder_write "$MACOS_DIR/macos-src.tar.gz" 0640 < "$tmp/macos-src.tar.gz" || { rm -rf "$tmp"; return 1; }
     rm -rf "$tmp"
     printf '%s' "$stamp" > "$STATE/macos-src.stamp"
     say "$(msg bcl_macos_src "$VERSION")"

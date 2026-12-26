@@ -39,6 +39,12 @@ abstract class ImportTestCase extends TestCase
                 $this->notes[] = [$level, Translator::render($title), Translator::render($body)];
             }
 
+            public function sendReported(string $level, string $title, string $body, ?string $dedupeKey = null, int $dedupeSeconds = 3600): bool
+            {
+                $this->send($level, $title, $body, $dedupeKey, $dedupeSeconds);
+                return true;
+            }
+
             /** @return list<array{string, string, string}> */
             public function sent(): array
             {
